@@ -1,0 +1,56 @@
+/* Modern workspace: Linear-inspired hierarchy, existing theme identity. */
+#wrapper {
+    --workspace-border: color-mix(in srgb, var(--text-color) 12%, transparent);
+    --workspace-muted: color-mix(in srgb, var(--text-color) 74%, var(--card-color, #fff));
+}
+#page-content-wrapper { min-width: 0; }
+#sidebar { border-right: 1px solid var(--workspace-border); box-shadow: none; }
+#sidebar .sidebar-brand { min-height: 70px; padding: 1.25rem 1.5rem; font-size: 1.1rem; letter-spacing: -.035em; }
+#sidebar .sidebar-nav { padding: .75rem 0; }
+#sidebar .sidebar-nav li { padding: .125rem .75rem; }
+#sidebar .sidebar-nav a { min-height: 44px; padding: .65rem .85rem; font-size: .875rem; border-radius: .6rem; color: var(--workspace-muted); transition: background-color .15s ease, color .15s ease; }
+#sidebar .sidebar-nav a i { font-size: 1rem; width: 20px; }
+#sidebar .sidebar-nav a:hover { color: var(--text-color); background: color-mix(in srgb, var(--text-color) 5%, transparent); }
+#sidebar .sidebar-nav a.active { color: var(--hover-color, var(--primary-color)); background: color-mix(in srgb, var(--primary-color) 12%, transparent); box-shadow: inset 3px 0 var(--primary-color); font-weight: 600; }
+#wrapper .topbar { border-bottom: 1px solid var(--workspace-border); box-shadow: none; }
+#wrapper .topbar .btn { min-height: 44px; }
+.dashboard-page { max-width: 1600px; margin-inline: auto; }
+.dashboard-heading { align-items: center; margin-bottom: 1.75rem; }
+.dashboard-title { font-size: clamp(1.65rem, 2.3vw, 2.2rem); font-weight: 600; letter-spacing: -.045em; line-height: 1.25; margin: .4rem 0 .5rem; }
+.dashboard-eyebrow, .dashboard-panel-kicker { font-size: .68rem; letter-spacing: .09em; font-weight: 600; color: var(--workspace-muted); }
+.dashboard-subtitle { max-width: 65ch; margin-bottom: 0; line-height: 1.65; opacity: 1; color: var(--workspace-muted); }
+.dashboard-section-label { margin-bottom: .75rem; font-size: .8rem; font-weight: 500; letter-spacing: 0; color: var(--workspace-muted); }
+.dashboard-stat-card, .dashboard-panel { border: 1px solid var(--workspace-border); border-radius: var(--border-radius, 14px); box-shadow: 0 2px 4px color-mix(in srgb, var(--text-color) 3%, transparent); }
+.dashboard-stat-card { min-width: 0; min-height: 150px; padding: 1.4rem; gap: .85rem; }
+.dashboard-stat-card > div:last-child { min-width: 0; }
+.dashboard-stat-card-alert { border-color: color-mix(in srgb, var(--danger-color) 35%, var(--workspace-border)); }
+.dashboard-stat-icon { width: 2.25rem; height: 2.25rem; flex-basis: 2.25rem; border-radius: .6rem; font-size: .9rem; }
+.dashboard-stat-label { line-height: 1.5; margin-bottom: .45rem; }
+.dashboard-stat-value { font-size: clamp(1.7rem, 2.6vw, 2.25rem); font-weight: 600; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.dashboard-stat-value-currency { font-size: clamp(1.2rem, 1.8vw, 1.65rem); }
+.dashboard-stat-note { line-height: 1.6; color: var(--workspace-muted); opacity: 1; }
+.dashboard-panel-header { padding: 1.25rem 1.5rem; border-color: var(--workspace-border); }
+.dashboard-panel-title { font-size: 1rem; font-weight: 600; letter-spacing: -.025em; margin-top: .35rem; }
+.dashboard-panel-description { line-height: 1.6; color: var(--workspace-muted); opacity: 1; }
+.dashboard-table th { font-size: .7rem; letter-spacing: .025em; font-weight: 500; padding-block: .85rem; }
+.dashboard-table td { padding-block: 1rem; }
+.dashboard-table tbody tr:hover { --bs-table-bg: color-mix(in srgb, var(--primary-color) 4%, var(--card-color)); }
+.dashboard-transaction-id { font-weight: 600; font-variant-numeric: tabular-nums; }
+.dashboard-badge { border-radius: 999px; padding: .4rem .65rem; }
+.dashboard-quick-action { transition: background-color .15s ease, border-color .15s ease; }
+.dashboard-quick-action:hover { background: color-mix(in srgb, var(--primary-color) 5%, var(--card-color)); }
+.dashboard-page :is(a, button, select):focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
+@media (max-width: 1199.98px) and (min-width: 768px) {
+    .dashboard-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+    #sidebar { overflow-y: auto; }
+    .dashboard-heading { align-items: stretch; }
+    .dashboard-stat-card { min-height: 135px; padding: 1rem; flex-direction: column; }
+    .dashboard-panel-header { padding: 1rem; flex-wrap: wrap; }
+    .dashboard-stat-value { font-size: 1.7rem; }
+    .dashboard-stat-value-currency { font-size: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #sidebar .sidebar-nav a, .dashboard-quick-action { transition: none; }
+}

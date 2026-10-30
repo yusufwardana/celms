@@ -1,0 +1,106 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        // 1) Expand status enum with new marketplace workflow values.
+        //    Keep legacy values (dipinjam, dikembalikan, terlambat) so existing
+        //    transaction history remains valid and is not rewritten.
+        DB::statement(
+            "ALTER TABLE `peminjaman` "
+            . "MODIFY COLUMN `status` ENUM("
+            . "'draft','waiting_approval','approved','ready_for_pickup',"
+            . "'borrowed','returned','overdue','rejected','cancelled',"
+            . "'dipinjam','dikembalikan','terlambat'"
+            . ") NOT NULL"
+        );
+
+        // 2) Allow user_id (pustakawan) to be NULL for siswa-initiated requests.
+        //    It will be filled when a pustakawan processes the request.
+        DB::statement("ALTER TABLE `peminjaman` MODIFY COLUMN `user_id` BIGINT UNSIGNED NULL");
+
+        // Idempotent column additions — a previous partial run may have already
+        // created some columns. Check each before adding.
+        if (! Schema::hasColumn('peminjaman', 'requested_by')) {
+            Schema::table('peminjaman', function (Blueprint $table) {
+                $table->foreignId('requested_by')
+                    ->nullable()
+                    ->after('user_id')
+                    ->constrained('users')
+                    ->nullOnDelete();
+            });
+        }
+
+        foreach (['requested_at', 'approved_at', 'ready_at', 'borrowed_at', 'rejected_at'] as $col) {
+            if (! Schema::hasColumn('peminjaman', $col)) {
+                Schema::table('peminjaman', function (Blueprint $table) use ($col) {
+                    $table->dateTime($col)->nullable()->after('keterangan');
+                });
+            }
+        }
+
+        if (! Schema::hasColumn('peminjaman', 'rejected_reason')) {
+            Schema::table('peminjaman', function (Blueprint $table) {
+                $table->string('rejected_reason', 255)->nullable()->after('rejected_at');
+            });
+        }
+
+        if (! Schema::hasColumn('peminjaman', 'processed_by')) {
+            Schema::table('peminjaman', function (Blueprint $table) {
+                $table->foreignId('processed_by')
+                    ->nullable()
+                    ->after('rejected_reason')
+                    ->constrained('users')
+                    ->nullOnDelete();
+            });
+        }
+
+        if (! collect(DB::select("SHOW INDEX FROM peminjaman WHERE Key_name = 'peminjaman_requested_at_index'"))->isNotEmpty()) {
+            Schema::table('peminjaman', function (Blueprint $table) {
+                $table->index('requested_at');
+            });
+        }
+    }
+
+    public function down(): void
+    {
+        Schema::table('peminjaman', function (Blueprint $table) {
+            if (DB::getDriverName() === 'sqlite') {
+                // SQLite cannot drop foreign keys individually; skip gracefully.
+                $table->dropIndex(['status']);
+                $table->dropIndex(['requested_at']);
+            } else {
+                $table->dropForeign(['requested_by']);
+                $table->dropForeign(['processed_by']);
+                $table->dropIndex(['status']);
+                $table->dropIndex(['requested_at']);
+            }
+
+            $table->dropColumn([
+                'requested_by',
+                'requested_at',
+                'approved_at',
+                'ready_at',
+                'borrowed_at',
+                'rejected_at',
+                'rejected_reason',
+                'processed_by',
+            ]);
+        });
+
+        // Restore user_id NOT NULL.
+        DB::statement("ALTER TABLE `peminjaman` MODIFY COLUMN `user_id` BIGINT UNSIGNED NOT NULL");
+
+        // Restore original enum post-fix values.
+        DB::statement(
+            "ALTER TABLE `peminjaman` "
+            . "MODIFY COLUMN `status` ENUM('dipinjam','dikembalikan','terlambat') NOT NULL"
+        );
+    }
+};

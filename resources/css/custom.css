@@ -1,0 +1,8 @@
+.rbac-tree .menu-row { border-bottom: 1px solid rgba(0,0,0,0.04); }
+.rbac-tree .menu-title { font-weight: 600; }
+.rbac-tree .submenu { padding-left: 1.5rem; }
+.rbac-tree .menu-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.rbac-tree .form-check { margin: 0; }
+.rbac-tree .level-0 > .menu-row { background: rgba(67,97,238,0.04); }
+.rbac-sticky-actions { position: sticky; top: 70px; z-index: 10; }
+.action-legend .badge { font-weight: 500; }

@@ -1,0 +1,57 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.testing.example
+
+# Dependencies and build output
+/vendor/
+/node_modules/
+/public/build/
+/public/hot
+
+# Runtime state
+/storage/app/*
+/storage/framework/*
+/storage/logs/*
+/storage/.installed
+/public/storage
+.worktrees/
+/.phpunit.result.cache
+
+# Local configuration and tool state
+/.mcp.json
+/opencode.json
+/boost.json
+
+# Backups, dumps, and test artifacts
+/**/*backup*/
+/**/*dump*/
+*.sql
+*.sql.gz
+*.sqlite
+*.sqlite-journal
+*.log
+
+# Production data and hosting-only state
+/public/assets/logo/
+/bootstrap/cache/*
+*.pem
+*.key
+*.p12
+*.pfx
+*.bak
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+/.htaccess
+/.user.ini
+/php.ini
+/public/.user.ini
+/public/php.ini
+
+# Preserve required runtime directories
+!/storage/app/.gitignore
+!/storage/framework/.gitignore
+!/storage/logs/.gitignore
