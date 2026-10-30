@@ -41,28 +41,39 @@ class DendaService
 
     /**
      * Proses pembayaran denda.
+     *
+     * Dikunci dengan row lock agar dua request bersamaan tidak mencatat
+     * pembayaran ganda pada record yang sama.
      */
     public function bayar(Denda $denda, int $userId): Denda
     {
-        if ($denda->status_pembayaran !== 'belum_lunas') {
-            throw new \RuntimeException('Denda ini sudah diproses sebelumnya.');
-        }
+        return DB::transaction(function () use ($denda, $userId): Denda {
+            $locked = Denda::query()->lockForUpdate()->findOrFail($denda->getKey());
 
-        DB::beginTransaction();
-        try {
-            $denda->update([
+            if ($locked->status_pembayaran !== 'belum_lunas') {
+                throw new \RuntimeException('Denda ini sudah diproses sebelumnya.');
+            }
+
+            $before = [
+                'status_pembayaran' => $locked->status_pembayaran,
+                'tanggal_bayar' => null,
+                'alasan_waive' => $locked->alasan_waive,
+            ];
+
+            $locked->update([
                 'status_pembayaran' => 'lunas',
                 'tanggal_bayar' => Carbon::now(),
                 'user_id' => $userId,
             ]);
 
-            DB::commit();
+            ActivityLogger::log('denda_bayar', Denda::class, $locked->getKey(), $before, [
+                'status_pembayaran' => 'lunas',
+                'tanggal_bayar' => $locked->tanggal_bayar?->toDateTimeString(),
+                'total_denda' => (float) $locked->total_denda,
+            ]);
 
-            return $denda->fresh();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+            return $locked->fresh();
+        });
     }
 
     /**
@@ -70,26 +81,33 @@ class DendaService
      */
     public function waive(Denda $denda, int $userId, string $alasan): Denda
     {
-        if ($denda->status_pembayaran !== 'belum_lunas') {
-            throw new \RuntimeException('Denda ini sudah diproses sebelumnya.');
-        }
+        return DB::transaction(function () use ($denda, $userId, $alasan): Denda {
+            $locked = Denda::query()->lockForUpdate()->findOrFail($denda->getKey());
 
-        DB::beginTransaction();
-        try {
-            $denda->update([
+            if ($locked->status_pembayaran !== 'belum_lunas') {
+                throw new \RuntimeException('Denda ini sudah diproses sebelumnya.');
+            }
+
+            $before = [
+                'status_pembayaran' => $locked->status_pembayaran,
+                'alasan_waive' => $locked->alasan_waive,
+            ];
+
+            $locked->update([
                 'status_pembayaran' => 'waived',
                 'tanggal_bayar' => Carbon::now(),
                 'user_id' => $userId,
                 'alasan_waive' => $alasan,
             ]);
 
-            DB::commit();
+            ActivityLogger::log('denda_waive', Denda::class, $locked->getKey(), $before, [
+                'status_pembayaran' => 'waived',
+                'alasan_waive' => $alasan,
+                'total_denda' => (float) $locked->total_denda,
+            ]);
 
-            return $denda->fresh();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+            return $locked->fresh();
+        });
     }
 
     /**

@@ -188,6 +188,10 @@ class PermohonanService
 
             $this->clearCart();
 
+            $this->logTransition($peminjaman, 'peminjaman_submit', null, [
+                'jumlah_buku' => count($cart),
+            ]);
+
             // Notify all admin roles
             $this->notifyAdmins(new NewPermohonanSubmitted($peminjaman));
 
@@ -212,6 +216,8 @@ class PermohonanService
             'status' => Peminjaman::STATUS_CANCELLED,
             'rejected_at' => Carbon::now(),
         ]);
+
+        $this->logTransition($peminjaman, 'peminjaman_cancel', Peminjaman::STATUS_WAITING_APPROVAL);
 
         $this->notifySiswa($peminjaman, 'Permohonan Dibatalkan', "Permohonan {$peminjaman->nomor_transaksi} telah dibatalkan.");
 
@@ -248,6 +254,8 @@ class PermohonanService
             'processed_by' => $admin->id,
         ]);
 
+        $this->logTransition($peminjaman, 'peminjaman_approve', Peminjaman::STATUS_WAITING_APPROVAL);
+
         $this->notifySiswa($peminjaman, 'Permohonan Disetujui', "Permohonan {$peminjaman->nomor_transaksi} telah disetujui. Admin sedang menyiapkan buku Anda.");
 
         return $peminjaman->fresh();
@@ -268,6 +276,10 @@ class PermohonanService
             'rejected_at' => Carbon::now(),
             'rejected_reason' => $reason,
             'processed_by' => $admin->id,
+        ]);
+
+        $this->logTransition($peminjaman, 'peminjaman_reject', Peminjaman::STATUS_WAITING_APPROVAL, [
+            'rejected_reason' => $reason,
         ]);
 
         $this->notifySiswa($peminjaman, 'Permohonan Ditolak', "Permohonan {$peminjaman->nomor_transaksi} ditolak. Alasan: {$reason}");
@@ -320,6 +332,8 @@ class PermohonanService
 
             DB::commit();
 
+            $this->logTransition($peminjaman, 'peminjaman_ready', Peminjaman::STATUS_APPROVED);
+
             $this->notifySiswa($peminjaman, 'Buku Siap Diambil', "Permohonan {$peminjaman->nomor_transaksi} siap diambil. Silakan kunjungi perpustakaan.");
 
             return $peminjaman->fresh();
@@ -351,7 +365,9 @@ class PermohonanService
 
                 // Allow barcode verification if provided
                 if (! empty($assignment['barcode'])) {
-                    $eksemplar = Eksemplar::where('nomor_barcode', $assignment['barcode'])->first();
+                    $eksemplar = Eksemplar::where('nomor_barcode', $assignment['barcode'])
+                        ->lockForUpdate()
+                        ->first();
                     if (! $eksemplar) {
                         throw new \RuntimeException("Barcode tidak dikenali: {$assignment['barcode']}");
                     }
@@ -414,6 +430,10 @@ class PermohonanService
 
             DB::commit();
 
+            $this->logTransition($peminjaman, 'peminjaman_handover', null, [
+                'jumlah_buku' => count($detailAssignments),
+            ]);
+
             $this->notifySiswa($peminjaman, 'Buku Diserahkan', "Buku untuk permohonan {$peminjaman->nomor_transaksi} telah diserahkan. Jatuh tempo: {$peminjaman->due_date->format('d/m/Y')}");
 
             return $peminjaman->fresh();
@@ -438,7 +458,9 @@ class PermohonanService
             throw new \RuntimeException('Transaksi tidak sedang dipinjam.');
         }
 
-        $tarifDenda = (int) (Setting::get('denda_per_hari') ?: 1000);
+        $tarifDenda = $peminjaman->anggota
+            ? (int) $this->circulationPolicyService->for($peminjaman->anggota)['fine_rate']
+            : (int) (Setting::get('denda_per_hari') ?: 1000);
 
         // FIX (late-fine): Carbon 3 diffInDays is signed. Compute a POSITIVE
         // day magnitude by diffing from the (earlier) due date to today only
@@ -546,6 +568,11 @@ class PermohonanService
 
             DB::commit();
 
+            $this->logTransition($peminjaman, 'peminjaman_return', null, [
+                'detail_dikembalikan' => $peminjaman->detailPeminjaman()->where('status', 'dikembalikan')->count(),
+                'tarif_denda' => $tarifDenda,
+            ]);
+
             $this->notifySiswa($peminjaman, 'Buku Dikembalikan', "Pengembalian untuk {$peminjaman->nomor_transaksi} telah diproses.");
 
             return $peminjaman->fresh();
@@ -605,6 +632,29 @@ class PermohonanService
     // =====================================================================
     // Notification helpers
     // =====================================================================
+
+    /**
+     * Catat transisi status ke jejak audit.
+     *
+     * Jejak audit tidak boleh menggagalkan transaksi yang sudah commit,
+     * jadi kegagalan pencatatan dilaporkan ke log aplikasi saja.
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    private function logTransition(Peminjaman $peminjaman, string $action, ?string $beforeStatus, array $extra = []): void
+    {
+        try {
+            ActivityLogger::log(
+                $action,
+                Peminjaman::class,
+                $peminjaman->getKey(),
+                ['status' => $beforeStatus],
+                ['status' => $peminjaman->fresh()->status] + $extra,
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
 
     private function notifySiswa(Peminjaman $peminjaman, string $title, string $message): void
     {

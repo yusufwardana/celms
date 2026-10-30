@@ -14,7 +14,7 @@ class ReservasiService
 {
     public function fulfill(Reservasi $reservasi, User $admin): Peminjaman
     {
-        return DB::transaction(function () use ($reservasi, $admin): Peminjaman {
+        $peminjaman = DB::transaction(function () use ($reservasi, $admin): Peminjaman {
             $reservasi = Reservasi::query()->lockForUpdate()->findOrFail($reservasi->id);
             $existing = Peminjaman::query()->where('reservasi_id', $reservasi->id)->first();
 
@@ -64,12 +64,24 @@ class ReservasiService
 
             return $peminjaman->fresh(['detailPeminjaman']);
         });
+
+        ActivityLogger::log('reservasi_fulfill', Peminjaman::class, $peminjaman->getKey(), [
+            'reservasi_status' => 'menunggu',
+        ], [
+            'reservasi_status' => 'tersedia',
+            'peminjaman_status' => $peminjaman->status,
+        ]);
+
+        return $peminjaman;
     }
 
     public function cancel(Reservasi $reservasi): void
     {
-        DB::transaction(function () use ($reservasi): void {
+        $previousStatus = null;
+
+        DB::transaction(function () use ($reservasi, &$previousStatus): void {
             $reservasi = Reservasi::query()->lockForUpdate()->findOrFail($reservasi->id);
+            $previousStatus = $reservasi->status;
 
             if (! in_array($reservasi->status, ['menunggu', 'tersedia'], true)) {
                 throw new \RuntimeException('Hanya reservasi menunggu/tersedia yang dapat dibatalkan.');
@@ -96,5 +108,11 @@ class ReservasiService
 
             $reservasi->update(['status' => 'batal']);
         });
+
+        ActivityLogger::log('reservasi_cancel', Reservasi::class, $reservasi->getKey(), [
+            'status' => $previousStatus,
+        ], [
+            'status' => 'batal',
+        ]);
     }
 }
