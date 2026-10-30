@@ -15,7 +15,9 @@ const CELMS_STATIC_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CELMS_STATIC_CACHE).then((cache) => cache.addAll(CELMS_STATIC_ASSETS))
+    caches.open(CELMS_STATIC_CACHE)
+      .then((cache) => cache.addAll(CELMS_STATIC_ASSETS))
+      .then(() => self.skipWaiting())
   );
 });
 

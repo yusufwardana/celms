@@ -28,12 +28,14 @@ Route::middleware('installed')->group(function () {
     Route::get('/manifest.webmanifest', function () {
         return response(file_get_contents(public_path('manifest.webmanifest')), 200, [
             'Content-Type' => 'application/manifest+json',
+            'Cache-Control' => 'no-cache',
         ]);
     })->name('manifest');
     Route::get('/service-worker.js', function () {
         return response(file_get_contents(public_path('service-worker.js')), 200, [
             'Content-Type' => 'application/javascript',
             'Service-Worker-Allowed' => '/',
+            'Cache-Control' => 'no-cache',
         ]);
     })->name('service-worker');
     Route::get('/celms-icon-{size}.png', function (string $size) {

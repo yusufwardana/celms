@@ -92,7 +92,7 @@
                     @if($newsItems->isNotEmpty())
                         <div class="news-column"><div class="subsection-heading"><h3>Berita terbaru</h3></div>
                             @foreach($newsItems as $news)
-                                <article class="news-row reveal"><span class="news-placeholder"><i class="bi bi-newspaper" aria-hidden="true"></i></span><div><time>{{ $news->created_at->format('d M Y') }}</time><h4><a href="{{ route('berita.show', $news->slug) }}">{{ $news->title }}</a></h4><p>{{ \Illuminate\Support\Str::limit($news->description, 100) }}</p></div></article>
+                                <article class="news-row reveal"><span class="news-placeholder"><i class="bi bi-newspaper" aria-hidden="true"></i></span><div><time>{{ optional($news->published_at ?? $news->content_date ?? $news->created_at)->format('d M Y') }}</time><h4><a href="{{ route('berita.show', $news->slug) }}">{{ $news->title }}</a></h4><p>{{ \Illuminate\Support\Str::limit($news->description, 100) }}</p></div></article>
                             @endforeach
                         </div>
                     @endif

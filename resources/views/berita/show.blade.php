@@ -12,7 +12,7 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="{{ asset('css/custom.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/custom.css') }}?v={{ filemtime(public_path('css/custom.css')) }}" rel="stylesheet">
     <style>
         body { font-family: 'Poppins', system-ui, sans-serif; background: #F7FAFC; color: #1B2A2F; }
         .article-hero { background: linear-gradient(135deg, #1195AD, #233D45); color: #fff; padding: 90px 0 60px; }

@@ -3,7 +3,7 @@
 @section('title', 'Pengaturan Hak Akses Menu')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/custom.css') }}">
+<link rel="stylesheet" href="{{ asset('css/custom.css') }}?v={{ filemtime(public_path('css/custom.css')) }}">
 @endpush
 
 @section('content')

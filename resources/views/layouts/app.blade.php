@@ -232,7 +232,7 @@
         }
     </style>
 
-    <link rel="stylesheet" href="{{ asset('css/custom.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/custom.css') }}?v={{ filemtime(public_path('css/custom.css')) }}">
 
     {{-- ===== Theme Manager: override CSS variables dinamis dari database ===== --}}
     <style id="theme-variables">
