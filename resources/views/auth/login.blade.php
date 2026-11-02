@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - SMANGUNLIB</title>
+    <title>Login - {{ theme('nama_perpustakaan', 'Perpustakaan Sekolah') }}</title>
     @if(theme_asset('favicon'))
         <link rel="icon" href="{{ theme_asset('favicon') }}">
     @endif
@@ -66,7 +66,7 @@
     <main class="login-shell">
         <div class="login-wrap">
             <section class="login-hero" aria-label="Ilustrasi perpustakaan sekolah">
-                <div class="login-brand"><i class="bi bi-book-half"></i> SMANGUNLIB</div>
+                <div class="login-brand"><i class="bi bi-book-half"></i> {{ theme('nama_perpustakaan', 'Perpustakaan Sekolah') }}</div>
                 <div>
                     <h1>Portal Perpustakaan Sekolah Modern</h1>
                     <p>Kelola katalog, anggota, sirkulasi, literasi, dokumen, dan laporan perpustakaan dalam satu dashboard.</p>

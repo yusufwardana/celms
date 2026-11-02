@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\SystemUpdateService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class SystemUpdateController extends Controller
@@ -30,7 +31,7 @@ class SystemUpdateController extends Controller
         $stored = $file->store('updates', 'local');
 
         try {
-            $preview = $this->service->preview(storage_path('app/private/'.$stored));
+            $preview = $this->service->preview(Storage::disk('local')->path($stored));
 
             Session::put('system_update_preview', $preview);
             Session::put('system_update_package', $stored);
@@ -70,7 +71,7 @@ class SystemUpdateController extends Controller
         }
 
         try {
-            $update = $this->service->install(auth()->user(), storage_path('app/private/'.$stored));
+            $update = $this->service->install(auth()->user(), Storage::disk('local')->path($stored), $preview['package_sha256'] ?? null);
 
             return redirect()->route('system.update')
                 ->with('success', 'Update berhasil dipasang.');

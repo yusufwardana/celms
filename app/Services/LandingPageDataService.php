@@ -51,6 +51,7 @@ class LandingPageDataService
             'contents' => $this->contents(),
             'statistics' => $this->statistics(),
             'categories' => $this->categories(),
+            'categorizedTitleCount' => Buku::query()->whereHas('kategori')->count(),
             'literacyPrograms' => $this->literacyPrograms(),
             'visitorStats' => [
                 'today' => $tracker->todayCount(),
@@ -196,7 +197,7 @@ class LandingPageDataService
     private function categories()
     {
         return Kategori::query()
-            ->withCount('buku')
+            ->withCount(['buku' => fn ($query) => $query->select(DB::raw('COUNT(DISTINCT buku.id)'))])
             ->having('buku_count', '>', 0)
             ->orderByDesc('buku_count')
             ->orderBy('nama_kategori')

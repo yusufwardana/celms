@@ -1183,14 +1183,15 @@ body { background: var(--celms-bg); color: var(--celms-dark); }
 .testimonial-author span { color: var(--lp-muted); font-size: .8rem; }
 
 /* ===== Reveal animations ===== */
-.reveal {
+.js-reveal .reveal {
     opacity: 0;
     transform: translateY(24px);
     transition: opacity .5s ease, transform .5s ease;
     will-change: opacity, transform;
 }
-.reveal.slide-left { transform: translateX(28px); }
-.reveal.is-visible { opacity: 1; transform: none; }
+.js-reveal .reveal.slide-left { transform: translateX(28px); }
+.js-reveal .reveal.is-visible { opacity: 1; transform: none; }
+body[data-animation="disabled"] .reveal { opacity: 1; transform: none; }
 
 @media (max-width: 767.98px) {
     .section-space { padding: 3.5rem 0; }
@@ -1200,7 +1201,7 @@ body { background: var(--celms-bg); color: var(--celms-dark); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .reveal { opacity: 1; transform: none; transition: none; }
+    .js-reveal .reveal { opacity: 1; transform: none; transition: none; }
     .running-text span { animation: none; padding-left: 0; }
     .live-dot { animation: none; }
     .library-navbar,
@@ -1236,3 +1237,25 @@ body { background: var(--celms-bg); color: var(--celms-dark); }
     .gallery-item figcaption { opacity: 1; }
 }
 
+
+/* Public catalog identity and compact book presentation. */
+.library-navbar .navbar-brand { display:flex; align-items:center; gap:.65rem; max-width:290px; }
+.library-brand-copy { display:flex; flex-direction:column; min-width:0; white-space:normal; }
+.library-brand-copy strong { font-size:.9rem; line-height:1.3; color:var(--celms-dark); }
+.library-brand-copy small { font-size:.62rem; line-height:1.4; color:var(--celms-secondary); }
+.book-card-modern .book-cover-link { aspect-ratio:auto; height:230px; padding:14px; background:var(--celms-light,#f1f5f9); }
+.book-card-modern .book-cover-link img { object-fit:contain; }
+.book-cover-generated { height:100%; display:flex; flex-direction:column; position:relative; padding:1rem 1rem 1rem 1.3rem; border-radius:3px 9px 9px 3px; border-left:7px solid #0002; background:#dceee8; color:#234b43; box-shadow:3px 5px 10px #0f172a18; overflow:hidden; }
+.book-cover-generated[hidden], .book-cover-link img[hidden] { display:none; }
+.book-cover-generated > span { font-size:.55rem; text-transform:uppercase; letter-spacing:.12em; margin-bottom:auto; }
+.book-cover-generated strong { font-size:1.12rem; line-height:1.3; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.book-cover-generated small { font-size:.65rem; margin-top:.65rem; }
+.book-cover-generated i { margin-top:auto; padding-top:.7rem; font-size:1.2rem; }
+.cover-tone-1 { background:#e4e8f6; color:#343f69; }.cover-tone-2 { background:#f2e5d3; color:#6c492b; }.cover-tone-3 { background:#e9e0ee; color:#604266; }.cover-tone-4 { background:#d9edf3; color:#245767; }
+.book-card-body h4 { min-height:2.5em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.library-hours { display:flex; align-items:center; gap:1rem; padding:1rem 1.5rem; border:1px solid var(--celms-border); border-radius:14px; margin-top:1rem; }
+.library-hours > i { font-size:1.5rem; color:var(--celms-cyan); }.library-hours div { display:flex; flex-direction:column; gap:.2rem; }.library-hours span,.library-hours small { font-size:.85rem; color:var(--celms-secondary); }.library-hours a { margin-left:auto; font-size:.8rem; font-weight:600; }
+@media (max-width:1199px) and (min-width:992px) { .library-brand-copy { max-width:140px; }.library-navbar .nav-link { padding-left:.4rem; padding-right:.4rem; font-size:.8rem; } }
+@media (max-width:575px) { .library-brand-copy { max-width:215px; }.book-card-modern .book-cover-link { height:190px; padding:10px; }.book-cover-generated { padding:.7rem; border-left-width:5px; }.book-cover-generated strong { font-size:.95rem; }.book-cover-generated > span { font-size:.48rem; }.library-hours { flex-wrap:wrap; margin-left:12px; margin-right:12px; width:auto; }.library-hours a { margin-left:2.5rem; } }
+
+main [id], footer [id] { scroll-margin-top: 86px; }

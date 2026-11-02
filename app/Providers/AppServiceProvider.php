@@ -23,6 +23,7 @@ use App\Policies\RakLokasiPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\ThemePolicy;
 use App\Policies\UserPolicy;
+use App\Services\SystemUpdateService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -47,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->ensureSqliteBootstrapFile();
+        config(['version.app' => app(SystemUpdateService::class)->currentVersion()]);
 
         Paginator::useBootstrapFive();
 

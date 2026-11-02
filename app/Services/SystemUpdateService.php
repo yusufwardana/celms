@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\SystemUpdate;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use ZipArchive;
@@ -16,7 +15,7 @@ use ZipArchive;
  * Bertanggung jawab atas seluruh logic penerimaan & pemasangan paket update
  * ZIP. Controller hanya melakukan orchestration/request handling.
  *
- * Paket update wajib memiliki signature Ed25519/SHA-256/RSA yang diverifikasi
+ * Paket update wajib memiliki signature RSA/SHA-256 yang diverifikasi
  * terhadap public key konfigurasi aplikasi. Public key tidak pernah dipercaya
  * dari dalam paket. Manifest dan checksum file ditandatangani sebagai satu
  * canonical payload; update tanpa key atau signature ditolak.
@@ -85,7 +84,7 @@ class SystemUpdateService
     public const FORBIDDEN_PATHS = [
         '.env', '.env.example', 'storage/', 'vendor/', '.git/', '.gitignore',
         'phpunit.xml', 'phpunit.mysql.xml',
-        'composer.json', 'composer.lock', 'public/storage/',
+        'composer.json', 'composer.lock', 'public/storage/', 'bootstrap/cache/', 'public/php.ini', 'public/user.ini',
         'app/Services/InstallerService.php',
         'app/Http/Controllers/InstallerController.php',
         'routes/installer.php',
@@ -98,6 +97,16 @@ class SystemUpdateService
 
     public function currentVersion(): string
     {
+        $path = $this->releaseStatePath();
+        if (is_file($path)) {
+            $release = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+            if (! is_array($release) || ! is_string($release['version'] ?? null) || $this->normalizeApplicationVersion($release['version']) === null) {
+                throw new \RuntimeException('Identitas versi terpasang tidak valid.');
+            }
+
+            return $release['version'];
+        }
+
         return (string) config('version.app', '1.0.0');
     }
 
@@ -118,6 +127,7 @@ class SystemUpdateService
             $files = $this->filterAllowedFiles($entries);
             $this->verifyChecksums($zip, $manifest, $files);
             $this->verifySignature($manifest);
+            $this->verifyBaseline($manifest);
 
             if (count($files) === 0) {
                 throw new \RuntimeException('Paket update tidak mengandung file aplikasi yang valid.');
@@ -125,6 +135,7 @@ class SystemUpdateService
 
             return [
                 'manifest' => $manifest,
+                'package_sha256' => hash_file('sha256', $zipPath),
                 'package_name' => basename($zipPath),
                 'package_size' => $this->formatBytes(filesize($zipPath)),
                 'files' => $files,
@@ -140,13 +151,12 @@ class SystemUpdateService
      * Pasang paket update. Urutan sesuai spesifikasi:
      * lock -> validasi -> backup -> extract -> copy -> migrate -> clear cache -> record.
      */
-    public function install(User $user, string $zipPath): SystemUpdate
+    public function install(User $user, string $zipPath, ?string $expectedChecksum = null): SystemUpdate
     {
-        $lock = Cache::lock(self::LOCK_KEY, self::LOCK_SECONDS);
-
-        if (! $lock->get()) {
-            throw new \RuntimeException('Update sedang diproses oleh administrator lain.');
-        }
+        $lock = $this->acquireInstallLock();
+        $releaseBefore = is_file($this->releaseStatePath()) ? file_get_contents($this->releaseStatePath()) : null;
+        $releaseWritten = false;
+        $originalZipPath = $zipPath;
 
         $update = null;
         $maintenance = false;
@@ -157,6 +167,16 @@ class SystemUpdateService
         $fileRollbackSucceeded = false;
 
         try {
+            $archive = $this->openZip($zipPath);
+            $archive->close();
+            $frozenZip = $this->updatesRoot().'/pending-'.Str::uuid().'.zip';
+            if (! copy($zipPath, $frozenZip)) {
+                throw new \RuntimeException('Gagal menyiapkan salinan paket.');
+            }
+            $zipPath = $frozenZip;
+            if ($expectedChecksum !== null && ! hash_equals($expectedChecksum, hash_file('sha256', $zipPath))) {
+                throw new \RuntimeException('Paket berubah sejak preview. Unggah ulang paket.');
+            }
             // Catat history sedini mungkin agar kegagalan validasi tetap tercatat.
             $zip = $this->openZip($zipPath);
             try {
@@ -171,11 +191,11 @@ class SystemUpdateService
                 'version' => $manifest['version'] ?? 'unknown',
                 'previous_version' => $manifest['previous_version'] ?? null,
                 'description' => $manifest['description'] ?? null,
-                'package_name' => basename($zipPath),
+                'package_name' => basename($originalZipPath),
                 'status' => 'installing',
                 'installed_by' => $user->id,
                 'installed_at' => now(),
-                'metadata' => ['current_version' => $this->currentVersion()],
+                'metadata' => ['current_version' => $this->currentVersion(), 'release_state_before' => $releaseBefore],
             ]);
 
             $preview = $this->preview($zipPath);
@@ -214,6 +234,17 @@ class SystemUpdateService
                 $this->runArtisan('migrate', ['--force' => true]);
             }
 
+            $health = $this->healthCheck();
+            if (! $health['healthy']) {
+                throw new \RuntimeException('Pemeriksaan kesehatan aplikasi gagal.');
+            }
+            $this->writeReleaseState(json_encode([
+                'version' => $manifest['version'],
+                'build' => $manifest['candidate_sha256'] ?? null,
+                'installed_at' => now()->toIso8601String(),
+            ], JSON_THROW_ON_ERROR));
+            $releaseWritten = true;
+
             // 6. Bersihkan cache config/route/view.
             $this->runArtisan('optimize:clear');
 
@@ -226,7 +257,7 @@ class SystemUpdateService
             $update->update([
                 'status' => 'success',
                 'backup_path' => $backupPath,
-                'metadata' => array_merge($update->metadata ?? [], ['files' => $previewFiles, 'health' => $this->healthCheck()]),
+                'metadata' => array_merge($update->metadata ?? [], ['files' => $previewFiles, 'health' => $health, 'migrations' => $manifest['migrations'] ?? false]),
             ]);
 
             return $update->fresh();
@@ -243,6 +274,10 @@ class SystemUpdateService
                 if (is_string($backupPath) && is_dir($backupPath)) {
                     try {
                         $this->restoreFiles($backupPath, $previewFiles);
+                        if ($releaseWritten) {
+                            $this->writeReleaseState($releaseBefore);
+                        }
+                        $this->runArtisan('optimize:clear');
                         $fileRollbackSucceeded = true;
                         $rollbackLog = $migrationStarted
                             ? ' File rollback berhasil; pemulihan database tetap diperlukan.'
@@ -269,7 +304,11 @@ class SystemUpdateService
             throw $e;
         } finally {
             $this->cleanupTemp($zipPath);
-            $lock->release();
+            if ($originalZipPath !== $zipPath) {
+                @unlink($originalZipPath);
+            }
+            flock($lock, LOCK_UN);
+            fclose($lock);
         }
     }
 
@@ -321,6 +360,122 @@ class SystemUpdateService
     public function show(int $id): SystemUpdate
     {
         return SystemUpdate::query()->with('user:id,name')->findOrFail($id);
+    }
+
+    private function releaseStatePath(): string
+    {
+        return $this->storageRoot().'/app/installed-release.json';
+    }
+
+    private function writeReleaseState(?string $contents): void
+    {
+        $path = $this->releaseStatePath();
+        if ($contents === null) {
+            if (is_file($path) && ! unlink($path)) {
+                throw new \RuntimeException('Gagal memulihkan identitas versi.');
+            }
+
+            return;
+        }
+        if (! is_dir(dirname($path)) && ! mkdir(dirname($path), 0755, true) && ! is_dir(dirname($path))) {
+            throw new \RuntimeException('Gagal membuat direktori identitas versi.');
+        }
+        $temporary = $path.'.'.Str::uuid().'.tmp';
+        if (file_put_contents($temporary, $contents, LOCK_EX) === false || ! rename($temporary, $path)) {
+            @unlink($temporary);
+            throw new \RuntimeException('Gagal menyimpan identitas versi.');
+        }
+    }
+
+    /** @return resource */
+    private function acquireInstallLock()
+    {
+        $root = $this->updatesRoot();
+        if (! is_dir($root) && ! mkdir($root, 0755, true) && ! is_dir($root)) {
+            throw new \RuntimeException('Direktori updater tidak dapat ditulis.');
+        }
+        $handle = fopen($root.'/install.lock', 'c');
+        if ($handle === false || ! flock($handle, LOCK_EX | LOCK_NB)) {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+            throw new \RuntimeException('Update sedang diproses oleh administrator lain.');
+        }
+
+        return $handle;
+    }
+
+    private function assertSafeTarget(string $relative): void
+    {
+        if ($this->isPathTraversal($relative) || str_contains($relative, '\\') || $this->isForbidden($relative)
+            || ! preg_match('~^(app|bootstrap|config|database|public|resources|routes)/[A-Za-z0-9_./@ -]+$~D', $relative)
+            || in_array('.', explode('/', $relative), true)) {
+            throw new \RuntimeException('Path target tidak aman: '.$relative);
+        }
+        $root = realpath($this->applicationRoot());
+        if ($root === false) {
+            throw new \RuntimeException('Direktori aplikasi tidak ditemukan.');
+        }
+        $target = $this->applicationRoot();
+        foreach (explode('/', $relative) as $component) {
+            if ($component === '' || str_starts_with($component, '.')) {
+                throw new \RuntimeException('Path target tidak aman.');
+            }
+            $target .= DIRECTORY_SEPARATOR.$component;
+            if (is_link($target)) {
+                throw new \RuntimeException('Symlink target ditolak: '.$relative);
+            }
+            $resolved = realpath($target);
+            if ($resolved !== false && ! str_starts_with($resolved, rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)) {
+                throw new \RuntimeException('Target berada di luar aplikasi.');
+            }
+        }
+    }
+
+    /** @param array<string, mixed> $manifest */
+    private function verifyBaseline(array $manifest): void
+    {
+        if (! isset($manifest['format_version'])) {
+            return;
+        }
+        if ($manifest['format_version'] !== 2 || ! is_array($manifest['baseline_files'] ?? null)
+            || ! is_array($manifest['before'] ?? null) || ! is_string($manifest['previous_version'] ?? null)
+            || ($manifest['baseline_files'] ?? []) === []
+            || ($manifest['baseline_sha256'] ?? null) !== hash('sha256', $this->canonicalJson($manifest['baseline_files']))) {
+            throw new \RuntimeException('Manifest baseline tidak valid.');
+        }
+        foreach ($manifest['baseline_files'] as $relative => $expected) {
+            // Installer files can be baseline evidence, but can never be package targets.
+            if (! is_string($relative) || ! preg_match('~^(app|bootstrap|config|database|public|resources|routes)/[A-Za-z0-9_./@ -]+$~D', $relative)
+                || $this->isPathTraversal($relative) || str_contains($relative, '\\')
+                || ! is_string($expected) || ! preg_match('/^[a-f0-9]{64}$/D', $expected)) {
+                throw new \RuntimeException('Path/hash baseline tidak valid.');
+            }
+            $target = $this->applicationRoot().'/'.$relative;
+            $resolved = realpath($target);
+            $root = realpath($this->applicationRoot());
+            if ($resolved === false || $root === false || ! str_starts_with($resolved, $root.DIRECTORY_SEPARATOR)
+                || ! is_file($target) || ! hash_equals($expected, hash_file('sha256', $target))) {
+                throw new \RuntimeException('File hosting berbeda dari baseline: '.$relative);
+            }
+        }
+        foreach ($manifest['files'] as $relative => $checksum) {
+            $this->assertSafeTarget($relative);
+            if (! array_key_exists($relative, $manifest['before']) || $manifest['before'][$relative] !== ($manifest['baseline_files'][$relative] ?? null)) {
+                throw new \RuntimeException('Hash sebelum perubahan tidak cocok dengan baseline.');
+            }
+            if ($manifest['before'][$relative] === null && file_exists($this->applicationRoot().'/'.$relative)) {
+                throw new \RuntimeException('File baru sudah ada di hosting: '.$relative);
+            }
+        }
+        foreach (['composer.json', 'composer.lock'] as $dependency) {
+            $expected = $manifest['baseline_dependencies'][$dependency] ?? null;
+            $file = $this->applicationRoot().'/'.$dependency;
+            $actual = is_file($file) ? hash_file('sha256', $file) : null;
+            if ($actual !== $expected) {
+                throw new \RuntimeException('Dependensi hosting berbeda dari baseline.');
+            }
+        }
     }
 
     // ------------------------------------------------------------- VALIDATE
@@ -439,6 +594,10 @@ class SystemUpdateService
     private function verifySignature(array $manifest): void
     {
         $publicKey = config('version.update_public_key');
+        $publicKeyFile = $this->storageRoot().'/app/update-public.pem';
+        if ((! is_string($publicKey) || trim($publicKey) === '') && is_file($publicKeyFile)) {
+            $publicKey = file_get_contents($publicKeyFile);
+        }
         if (! is_string($publicKey) || trim($publicKey) === '') {
             throw new \RuntimeException('Public key updater belum dikonfigurasi pada aplikasi.');
         }
@@ -650,11 +809,17 @@ class SystemUpdateService
     private function createBackup(array $files): string
     {
         $backupRoot = $this->backupRoot();
-        $backupDir = rtrim($backupRoot, '/').'/backup-'.date('Y-m-d').'-v'.$this->currentVersion();
+        $backupDir = rtrim($backupRoot, '/').'/backup-'.Str::uuid();
+        if (! is_dir($backupDir) && ! @mkdir($backupDir, 0755, true) && ! is_dir($backupDir)) {
+            throw new \RuntimeException('Gagal membuat direktori backup.');
+        }
 
+        $index = [];
         foreach ($files as $name) {
+            $this->assertSafeTarget($name);
             $source = $this->applicationRoot().'/'.$name;
 
+            $index[$name] = is_file($source) ? hash_file('sha256', $source) : null;
             if (! is_file($source)) {
                 continue;
             }
@@ -668,6 +833,10 @@ class SystemUpdateService
             if (! @copy($source, $target)) {
                 throw new \RuntimeException('Backup gagal untuk file: '.$name.'. Update dibatalkan.');
             }
+        }
+
+        if (file_put_contents($backupDir.'/.backup-index.json', json_encode($index, JSON_THROW_ON_ERROR), LOCK_EX) === false) {
+            throw new \RuntimeException('Gagal menyimpan indeks backup.');
         }
 
         return $backupDir;
@@ -698,6 +867,7 @@ class SystemUpdateService
     private function applyFiles(string $tempDir, array $files): void
     {
         foreach ($files as $name) {
+            $this->assertSafeTarget($name);
             $source = $tempDir.'/'.$name;
             $target = $this->applicationRoot().'/'.$name;
 
@@ -723,7 +893,17 @@ class SystemUpdateService
     /** @param array<int,string> $files */
     private function restoreFiles(string $backupDir, array $files): void
     {
+        $indexPath = $backupDir.'/.backup-index.json';
+        $index = is_file($indexPath) ? json_decode((string) file_get_contents($indexPath), true, 512, JSON_THROW_ON_ERROR) : null;
         foreach ($files as $relative) {
+            if ($index !== null && (! array_key_exists($relative, $index)
+                || ($index[$relative] !== null && (! is_file($backupDir.'/'.$relative)
+                    || ! hash_equals($index[$relative], hash_file('sha256', $backupDir.'/'.$relative)))))) {
+                throw new \RuntimeException('Backup hilang atau berubah: '.$relative);
+            }
+        }
+        foreach ($files as $relative) {
+            $this->assertSafeTarget($relative);
             $source = $backupDir.'/'.$relative;
             $target = $this->applicationRoot().'/'.$relative;
 
@@ -751,46 +931,25 @@ class SystemUpdateService
             throw new \RuntimeException('Backup tidak ditemukan untuk update ini.');
         }
 
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($backupDir, \FilesystemIterator::SKIP_DOTS)
-        );
-
-        $restored = 0;
-
-        $restoredFiles = [];
-        $restoredCount = 0;
-        foreach ($iterator as $file) {
-            if ($file->isDir()) {
-                continue;
-            }
-
-            $relative = ltrim(substr($file->getPathname(), strlen(rtrim($backupDir, '/\\')) + 1), '/\\');
-
-            if ($relative === '' || $this->isPathTraversal($relative) || $this->isForbidden($relative)) {
-                throw new \RuntimeException('Backup berisi path tidak aman: '.$relative);
-            }
-
-            $target = $this->applicationRoot().'/'.$relative;
-
-            if (! is_dir(dirname($target)) && ! @mkdir(dirname($target), 0755, true) && ! is_dir(dirname($target))) {
-                throw new \RuntimeException('Gagal menyiapkan direktori rollback untuk: '.$relative);
-            }
-
-            if (! @copy($file->getPathname(), $target)) {
-                throw new \RuntimeException('Rollback gagal untuk: '.$relative);
-            }
-
-            $restoredCount++;
-            $restoredFiles[] = $relative;
+        if (($update->metadata['migrations'] ?? false) === true) {
+            throw new \RuntimeException('Update migrasi membutuhkan pemulihan database terpisah.');
         }
-
-        foreach (($update->metadata['files'] ?? []) as $relative) {
-            if (! in_array($relative, $restoredFiles, true)) {
-                $target = $this->applicationRoot().'/'.$relative;
-                if (is_file($target) && ! @unlink($target)) {
-                    throw new \RuntimeException('Rollback file baru gagal dihapus: '.$relative);
-                }
+        if ($update->id !== SystemUpdate::query()->where('status', 'success')->max('id') || isset($update->metadata['rolled_back_at'])) {
+            throw new \RuntimeException('Hanya update sukses terakhir yang dapat dipulihkan satu kali.');
+        }
+        $lock = $this->acquireInstallLock();
+        try {
+            if (is_string($this->currentVersion()) && $this->normalizeApplicationVersion($this->currentVersion()) !== $this->normalizeApplicationVersion($update->version)) {
+                throw new \RuntimeException('Versi berjalan tidak cocok dengan update yang akan dipulihkan.');
             }
+            $files = $update->metadata['files'] ?? [];
+            $this->restoreFiles($backupDir, $files);
+            $this->writeReleaseState($update->metadata['release_state_before'] ?? null);
+            $this->runArtisan('optimize:clear');
+            $restoredCount = count($files);
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
         }
 
         $log = trim((string) $update->log);
@@ -822,7 +981,7 @@ class SystemUpdateService
             'database' => $db,
             'storage_writable' => is_writable($this->storageRoot()),
             'bootstrap_writable' => is_writable($this->applicationRoot().'/bootstrap/cache'),
-            'healthy' => $ok,
+            'healthy' => $ok && is_writable($this->storageRoot()) && is_writable($this->applicationRoot().'/bootstrap/cache'),
         ];
     }
 

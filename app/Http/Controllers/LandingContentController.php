@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreLandingContentRequest;
 use App\Models\LandingContent;
 use App\Services\ActivityLogger;
+use App\Support\LandingHtml;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class LandingContentController extends Controller
@@ -47,6 +49,19 @@ class LandingContentController extends Controller
             ->get();
 
         return view('berita.show', compact('news', 'related'));
+    }
+
+    public function downloadAttachment(string $content)
+    {
+        $item = LandingContent::query()->active()->whereIn('type', ['news', 'download'])->findOrFail($content);
+        $path = (string) $item->attachment;
+        abort_unless($path !== '' && str_starts_with($path, 'landing/'.$item->type.'/attachments/') && ! str_contains($path, '..') && ! str_contains($path, '\\'), 404);
+        $disk = Storage::disk('public');
+        $root = realpath($disk->path('landing/'.$item->type.'/attachments'));
+        $file = realpath($disk->path($path));
+        abort_unless($root && $file && is_file($file) && str_starts_with($file, rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR), 404);
+
+        return response()->download($file, basename($file), ['X-Content-Type-Options' => 'nosniff']);
     }
 
     public function index(?string $type = null)
@@ -127,7 +142,7 @@ class LandingContentController extends Controller
         $path = $request->file('image')->store('landing/editor', 'public');
 
         return response()->json([
-            'url' => asset('storage/'.$path),
+            'url' => route('media.public', ['path' => $path]),
             'path' => $path,
         ]);
     }
@@ -139,7 +154,7 @@ class LandingContentController extends Controller
         $data['slug'] = $data['slug'] ?? Str::slug((string) ($data['title'] ?? ''));
 
         if (isset($data['body'])) {
-            $data['body'] = strip_tags($data['body'], '<h1><h2><h3><h4><h5><h6><p><b><i><u><strong><em><br><ul><ol><li><a><img><blockquote><code><pre><table><thead><tbody><tr><th><td>');
+            $data['body'] = LandingHtml::render($data['body']);
         }
 
         if ($request->hasFile('image')) {

@@ -22,6 +22,7 @@ Route::middleware('installed')->group(function () {
     | middleware `guest` dan tidak melakukan redirect otomatis ke dashboard.
     */
     Route::get('/', LandingController::class)->name('landing');
+    Route::get('/kontak', fn () => redirect()->to(route('landing').'#kontak'))->name('kontak');
     Route::get('/home', LandingController::class)->name('home');
     Route::get('/beranda', LandingController::class)->name('beranda');
     Route::view('/offline', 'offline')->name('offline');
@@ -74,6 +75,7 @@ Route::middleware('installed')->group(function () {
 
     // Halaman publik detail berita
     Route::get('/berita/{slug}', [LandingContentController::class, 'showNews'])->name('berita.show');
+    Route::get('/konten/{content}/lampiran', [LandingContentController::class, 'downloadAttachment'])->name('landing.attachment');
 
     // Route untuk serve logo dari storage/app/public/logo atau public/assets/logo
     // Hardening: tolak path traversal, absolute path, dan ekstensi di luar whitelist.

@@ -54,6 +54,7 @@ class LandingContent extends Model
 
     public function scopeActive($query)
     {
-        return $query->whereIn('status', ['active', 'published']);
+        return $query->whereIn('status', ['active', 'published'])
+            ->where(fn ($query) => $query->whereNull('published_at')->orWhere('published_at', '<=', now()));
     }
 }

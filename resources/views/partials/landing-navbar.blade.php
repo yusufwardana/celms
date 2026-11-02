@@ -15,18 +15,22 @@
     };
     // Anchor menu (#seksi) hanya valid di halaman landing; di halaman lain arahkan ke landing.
     $navHref = fn ($url) => str_starts_with((string) $url, '#') ? url('/').$url : $url;
-    $navLogo = theme_asset('logo_sekolah');
+    $navLogoPath = $settings['school.logo_perpustakaan'] ?? $settings['school.logo_sekolah'] ?? \App\Models\Setting::get('school.logo_sekolah');
+    $navLogo = $navLogoPath ? route('media.public', ['path' => $navLogoPath]) : theme_asset('logo_sekolah');
+    $navLibraryName = ($settings['library.nama_perpustakaan'] ?? null) ?: \App\Models\Setting::get('library.nama_perpustakaan', \App\Models\Setting::get('app.nama_aplikasi', config('app.name')));
+    $navSchoolName = $settings['school.nama_sekolah'] ?? \App\Models\Setting::get('school.nama_sekolah');
 @endphp
 
 <header class="library-header">
     <nav class="navbar navbar-expand-lg fixed-top library-navbar {{ ($navbarSolid ?? false) ? 'is-solid' : '' }}" id="libraryNavbar" aria-label="Navigasi utama">
         <div class="container">
-            <a class="navbar-brand" href="{{ url('/') }}#beranda" aria-label="Beranda Perpustakaan SMA">
+            <a class="navbar-brand" href="{{ url('/') }}#beranda" aria-label="Beranda {{ $navLibraryName }}">
                 @if($navLogo)
-                    <img src="{{ $navLogo }}" alt="Logo {{ theme('school.nama_sekolah', 'SMA Negeri') }}" class="logo-image">
+                    <img src="{{ $navLogo }}" alt="Logo {{ $navSchoolName }}" class="logo-image">
                 @else
                     <span class="logo-mark"><i class="bi bi-book-half"></i></span>
                 @endif
+                <span class="library-brand-copy"><strong>{{ $navLibraryName }}</strong>@if($navSchoolName)<small>{{ $navSchoolName }}</small>@endif</span>
             </a>
             <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu" aria-controls="mainMenu" aria-expanded="false" aria-label="Buka menu">
                 <i class="bi bi-list fs-2"></i>
@@ -38,7 +42,7 @@
                     @empty
                         <li class="nav-item"><a class="nav-link" href="{{ url('/') }}#beranda">Beranda</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ url('/') }}#koleksi">Koleksi</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{{ url('/') }}#berita">Berita</a></li>
+                        @if(!isset($newsItems) || $newsItems->isNotEmpty() || $calendarEvents->isNotEmpty())<li class="nav-item"><a class="nav-link" href="{{ url('/') }}#berita">Berita</a></li>@endif
                         <li class="nav-item"><a class="nav-link" href="{{ url('/') }}#kontak">Kontak</a></li>
                     @endforelse
                 </ul>
@@ -73,7 +77,7 @@
                                 </li>
                                 <li><a class="dropdown-item" href="{{ route('dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
                                 @if($authUser->anggota)
-                                    <li><a class="dropdown-item" href="{{ route('koleksi.buku.index') }}"><i class="bi bi-journal-bookmark me-2"></i>Peminjaman Saya</a></li>
+                                    @if(menu_can('permohonan.katalog', 'view'))<li><a class="dropdown-item" href="{{ route('permohonan.riwayat') }}"><i class="bi bi-journal-bookmark me-2"></i>Riwayat Permohonan</a></li>@endif
                                 @endif
                                 @if($authUser->hasAnyRole(['pustakawan', 'kepala_perpustakaan', 'super_admin']))
                                     <li><a class="dropdown-item" href="{{ route('koleksi.buku.index') }}"><i class="bi bi-book me-2"></i>Manajemen Buku</a></li>
@@ -86,7 +90,7 @@
                                     <li><a class="dropdown-item" href="{{ route('profile.edit') }}"><i class="bi bi-person me-2"></i>Profil Saya</a></li>
                                 @endif
                                 <li><a class="dropdown-item" href="{{ route('password.change') }}"><i class="bi bi-key me-2"></i>Ganti Password</a></li>
-                                <li><span class="dropdown-item text-muted"><i class="bi bi-gear me-2"></i>Settings</span></li>
+
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
                                     <a class="dropdown-item text-danger" href="#" onclick="event.preventDefault(); document.getElementById('logout-form-landing').submit();">

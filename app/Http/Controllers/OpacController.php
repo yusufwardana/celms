@@ -6,6 +6,7 @@ use App\Http\Requests\StoreReservasiRequest;
 use App\Models\Buku;
 use App\Models\Kategori;
 use App\Models\Reservasi;
+use App\Models\Setting;
 use App\Services\OpacService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -25,9 +26,11 @@ class OpacController extends Controller
     {
         $filters = $request->only(['q', 'kategori', 'tahun', 'digital']);
         $books = $this->opacService->search($filters);
+        $settings = Setting::query()->pluck('value', 'key')->toArray();
+        $libraryName = ($settings['library.nama_perpustakaan'] ?? null) ?: ($settings['app.nama_aplikasi'] ?? config('app.name'));
         $categories = Kategori::orderBy('nama_kategori')->get();
 
-        return view('opac.index', compact('books', 'categories', 'filters'));
+        return view('opac.index', compact('books', 'categories', 'filters', 'libraryName'));
     }
 
     /**

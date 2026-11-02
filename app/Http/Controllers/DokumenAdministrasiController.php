@@ -175,6 +175,11 @@ class DokumenAdministrasiController extends Controller
     public function download(string $kategori, string $id)
     {
         $dokumen = DokumenAdministrasi::findOrFail($id);
+
+        if ($dokumen->kategori_dokumen !== $kategori) {
+            abort(404);
+        }
+
         if (! Storage::exists($dokumen->file_path)) {
             abort(404, 'File tidak ditemukan di server.');
         }

@@ -14,6 +14,16 @@
         </a>
     </div>
 
+    <div class="card border-0 shadow-sm mb-4"><div class="card-body">
+        <h5 class="fw-bold">Kelola tampilan publik</h5>
+        <p class="text-muted small">Nama perpustakaan dan jam layanan diatur pada tab Perpustakaan. Logo pada Identitas Sekolah, alamat dan nomor layanan pada Kontak. Perubahan tersimpan langsung digunakan halaman publik.</p>
+        <div class="d-flex flex-wrap gap-2">
+            @if(user_can('sistem.menus.view'))<a class="btn btn-outline-primary btn-sm" href="{{ route('system.menus.index') }}">Atur navigasi</a>@endif
+            @if(user_can('sistem.contents.view'))<a class="btn btn-outline-primary btn-sm" href="{{ route('system.contents.index') }}">Kelola berita dan konten</a>@endif
+            @if(menu_can('koleksi.buku', 'view'))<a class="btn btn-outline-primary btn-sm" href="{{ route('koleksi.buku.index') }}">Kelola buku dan cover</a>@endif
+        </div>
+    </div></div>
+
     @if(session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
     @endif
@@ -69,7 +79,7 @@
                 ], 'testRoute' => route('system.settings.test-whatsapp')])
 
                 @include('system.settings.partials', ['group' => 'library', 'title' => 'Pengaturan Perpustakaan', 'fields' => [
-                    'lama_pinjam' => 'Lama Pinjam', 'maksimal_buku' => 'Maksimal Buku Dipinjam', 'denda_per_hari' => 'Denda Per Hari', 'maksimal_perpanjangan' => 'Maksimal Perpanjangan', 'hari_libur' => 'Keterangan Hari Libur', 'jam_operasional' => 'Jam Operasional', 'hari_operasional' => 'Hari Operasional (cth: Senin - Jumat)', 'info_libur' => 'Info Hari Libur/Belum Diatur'
+                    'nama_perpustakaan' => 'Nama Perpustakaan', 'lama_pinjam' => 'Lama Pinjam', 'maksimal_buku' => 'Maksimal Buku Dipinjam', 'denda_per_hari' => 'Denda Per Hari', 'maksimal_perpanjangan' => 'Maksimal Perpanjangan', 'hari_libur' => 'Keterangan Hari Libur', 'jam_operasional' => 'Jam Operasional', 'hari_operasional' => 'Hari Operasional (cth: Senin - Jumat)', 'info_libur' => 'Info Hari Libur/Belum Diatur'
                 ], 'checks' => ['reservasi_aktif' => 'Reservasi Aktif', 'auto_hitung_denda' => 'Auto Hitung Denda']])
 
                 @include('system.settings.partials', ['group' => 'landing', 'title' => 'Landing Page Content', 'fields' => [

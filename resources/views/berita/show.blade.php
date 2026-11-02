@@ -58,7 +58,7 @@
 <div class="container pb-5">
     <article class="article-wrap">
         @if($news->image)
-            <img class="article-cover" src="{{ asset('storage/'.$news->image) }}" alt="{{ $news->title }}">
+            <img class="article-cover" src="{{ route('media.public', ['path' => $news->image]) }}" alt="{{ $news->title }}">
         @endif
 
         @if($news->subtitle)
@@ -67,7 +67,7 @@
 
         <div class="article-body">
             @if($news->body)
-                {!! $news->body !!}
+                {!! \App\Support\LandingHtml::render($news->body) !!}
             @else
                 <p>{{ $news->description }}</p>
             @endif
@@ -75,7 +75,7 @@
 
         @if($news->attachment)
             <hr class="my-4">
-            <a href="{{ asset('storage/'.$news->attachment) }}" class="btn btn-outline-primary" download>
+            <a href="{{ route('landing.attachment', $news->id) }}" class="btn btn-outline-primary" download>
                 <i class="bi bi-paperclip me-1"></i>Unduh Lampiran
             </a>
         @endif
@@ -91,7 +91,7 @@
                 @foreach($related as $item)
                     <div class="col-md-4">
                         <a href="{{ route('berita.show', $item->slug) }}" class="related-card">
-                            <img src="{{ $item->image ? asset('storage/'.$item->image) : 'https://placehold.co/640x420/e0f2fe/1d4ed8?text=Berita' }}" alt="{{ $item->title }}">
+                            @if($item->image)<img src="{{ route('media.public', ['path' => $item->image]) }}" alt="{{ $item->title }}">@endif
                             <div class="p">
                                 <small class="text-muted">{{ optional($item->published_at ?? $item->content_date ?? $item->created_at)->format('d M Y') }}</small>
                                 <h6 class="fw-bold mt-1 mb-0">{{ Str::limit($item->title, 60) }}</h6>

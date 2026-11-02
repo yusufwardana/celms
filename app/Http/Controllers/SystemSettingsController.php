@@ -24,7 +24,7 @@ class SystemSettingsController extends Controller
         'app' => ['nama_aplikasi', 'versi', 'copyright', 'timezone', 'bahasa', 'format_tanggal', 'format_nomor', 'footer_text', 'dark_mode_default', 'sidebar_collapse', 'logo_login', 'background_login'],
         'smtp' => ['host', 'port', 'username', 'password', 'encryption', 'from_name', 'from_email'],
         'whatsapp' => ['provider', 'api_url', 'api_key', 'sender_number', 'status'],
-        'library' => ['lama_pinjam', 'maksimal_buku', 'denda_per_hari', 'maksimal_perpanjangan', 'hari_libur', 'jam_operasional', 'hari_operasional', 'info_libur', 'reservasi_aktif', 'auto_hitung_denda'],
+        'library' => ['nama_perpustakaan', 'lama_pinjam', 'maksimal_buku', 'denda_per_hari', 'maksimal_perpanjangan', 'hari_libur', 'jam_operasional', 'hari_operasional', 'info_libur', 'reservasi_aktif', 'auto_hitung_denda'],
         'landing' => ['hero_title', 'hero_subtitle', 'hero_button_1', 'hero_link_1', 'hero_button_2', 'hero_link_2', 'profile_title', 'profile_description', 'profile_history', 'profile_vision', 'profile_mission', 'profile_goal', 'running_text', 'buku_populer_list', 'buku_populer_aktif', 'hero_image', 'literasi_image', 'profile_photo'],
         'seo' => ['meta_title', 'meta_description', 'meta_keyword', 'google_analytics', 'google_search_console', 'robots_txt', 'sitemap', 'og_image'],
         'contact' => ['google_maps', 'alamat', 'telepon', 'email', 'whatsapp', 'facebook', 'instagram', 'youtube'],

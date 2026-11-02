@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="{{ theme('color.primary_color', '#1195AD') }}">
-    <title>OPAC — {{ theme('nama_perpustakaan', 'Katalog Perpustakaan') }}</title>
+    <title>OPAC — {{ $libraryName ?? theme('nama_perpustakaan', config('app.name')) }}</title>
     @if(theme_asset('favicon'))
         <link rel="icon" href="{{ theme_asset('favicon') }}">
     @endif
@@ -71,6 +71,8 @@
         </div>
     @endif
 
+    @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
+    @if(session('error'))<div class="alert alert-danger" role="alert">{{ session('error') }}</div>@endif
     <div class="d-flex justify-content-between align-items-center mb-3">
         <p class="text-muted mb-0">Menampilkan <strong>{{ $books->total() }}</strong> buku</p>
     </div>
@@ -78,50 +80,50 @@
     @if($books->count())
         <div class="row g-4">
             @foreach($books as $buku)
-                <div class="col-md-6 col-lg-4">
-                    <div class="card h-100 shadow-sm border-0">
-                        <div class="card-body d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <span class="badge bg-primary-subtle text-primary-emphasis">{{ $buku->kategori->first()->nama_kategori ?? 'Umum' }}</span>
-                                @if($buku->available_eksemplar_count > 0)
-                                    <span class="badge bg-success-subtle text-success-emphasis"><i class="bi bi-check-circle me-1"></i>Tersedia</span>
+                <div class="col-md-6 col-lg-4 col-xl-3">
+                    <article class="card h-100 shadow-sm border-0 book-card-modern">
+                        <a href="{{ route('opac.show', $buku) }}" class="book-cover-link" aria-label="Lihat {{ $buku->judul }}">
+                            <span class="book-cover-generated cover-tone-{{ $buku->id % 5 }}" @if($buku->cover_image) hidden @endif><span>{{ $libraryName ?? theme('nama_perpustakaan', config('app.name')) }}</span><strong>{{ $buku->judul }}</strong><small>{{ $buku->pengarang ?: 'Penulis belum dicatat' }}</small><i class="bi bi-book" aria-hidden="true"></i></span>
+                            @if($buku->cover_image)<img src="{{ $buku->cover_url }}" alt="Cover {{ $buku->judul }}" width="320" height="427" loading="lazy" decoding="async" data-book-cover>@endif
+                        </a>
+                        <div class="book-card-body d-flex flex-column flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start gap-2"><span class="book-category">{{ $buku->kategori->first()->nama_kategori ?? 'Umum' }}</span>
+                                @if($buku->available_eksemplar_count > 0)<span class="availability is-available"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Tersedia</span>@else<span class="availability is-unavailable"><i class="bi bi-dash-circle-fill" aria-hidden="true"></i>Sedang tidak tersedia</span>@endif
+                            </div>
+                            <h2 class="h5 mt-2 mb-1"><a class="text-decoration-none" href="{{ route('opac.show', $buku) }}">{{ $buku->judul }}</a></h2>
+                            <p>{{ $buku->pengarang ?: 'Penulis belum dicatat' }}</p>
+                            @if($buku->deskripsi)<p class="card-text small text-secondary">{{ \Illuminate\Support\Str::limit($buku->deskripsi, 120) }}</p>@endif
+                            <div class="d-flex justify-content-between align-items-center mt-auto pt-2"><span class="small text-muted"><i class="bi bi-collection me-1"></i>{{ $buku->eksemplar_count }} eksemplar</span><a href="{{ route('opac.show', $buku) }}" class="btn btn-sm btn-outline-primary">Detail</a></div>
+                            <div class="mt-2">
+                                @if($buku->available_eksemplar_count <= 0)
+                                    <button type="button" class="btn btn-light text-muted w-100" disabled><i class="bi bi-ban me-1"></i>Tidak Tersedia</button>
+                                @elseif(auth()->check() && ! menu_can('permohonan.katalog', 'create'))
+                                    <button type="button" class="btn btn-light text-muted w-100" disabled title="Akun ini tidak memiliki akses untuk mengajukan peminjaman."><i class="bi bi-lock me-1"></i>Pinjam</button>
+                                @elseif(in_array($buku->id, session('borrow_cart', [])))
+                                    <a href="{{ route('permohonan.cart') }}" class="btn btn-success w-100"><i class="bi bi-check-lg me-1"></i>Di Keranjang</a>
+                                @elseif(auth()->check())
+                                    <form action="{{ route('permohonan.cart.add') }}" method="POST">@csrf<input type="hidden" name="buku_id" value="{{ $buku->id }}"><button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-cart-plus me-1"></i>Pinjam</button></form>
                                 @else
-                                    <span class="badge bg-danger-subtle text-danger-emphasis"><i class="bi bi-x-circle me-1"></i>Dipinjam</span>
+                                    <a href="{{ route('login') }}" class="btn btn-outline-primary w-100"><i class="bi bi-box-arrow-in-right me-1"></i>Masuk untuk Pinjam</a>
                                 @endif
                             </div>
-                            <h5 class="card-title h6 mb-1">{{ $buku->judul }}</h5>
-                            <p class="text-muted small mb-2">{{ $buku->pengarang }}</p>
-                            <p class="card-text small text-secondary flex-grow-1">
-                                {{ \Illuminate\Support\Str::limit($buku->deskripsi ?? '', 120) }}
-                            </p>
-                            <div class="d-flex justify-content-between align-items-center mt-2">
-                                <span class="small text-muted"><i class="bi bi-collection me-1"></i>{{ $buku->eksemplar_count }} eksemplar</span>
-                                <a href="{{ route('opac.show', $buku) }}" class="btn btn-sm btn-outline-primary">Detail</a>
-                            </div>
                         </div>
-                    </div>
+                    </article>
                 </div>
             @endforeach
         </div>
-
-        <div class="mt-4">
-            {{ $books->appends(request()->query())->links() }}
-        </div>
+        <div class="mt-4">{{ $books->appends(request()->query())->links() }}</div>
     @else
-        <div class="text-center py-5">
-            <i class="bi bi-inbox display-4 text-muted"></i>
-            <p class="text-muted mt-3 mb-0">Tidak ada buku yang ditemukan.</p>
-        </div>
+        <div class="text-center py-5"><i class="bi bi-inbox display-4 text-muted"></i><p class="text-muted mt-3 mb-0">Tidak ada buku yang ditemukan.</p></div>
     @endif
 </main>
 
 <footer class="bg-dark text-white-50 py-4 mt-4">
     <div class="container text-center small">
-        &copy; {{ date('Y') }} {{ theme('nama_perpustakaan', 'Perpustakaan') }} — {{ theme('nama_sekolah', '') }}
+        &copy; {{ date('Y') }} {{ $libraryName ?? theme('nama_perpustakaan', config('app.name')) }} — {{ theme('nama_sekolah', '') }}
     </div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
-</｜DSML｜tool>

@@ -1,4 +1,13 @@
 document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("img[data-book-cover]").forEach((image) => {
+    const showGeneratedCover = () => {
+      image.hidden = true;
+      const fallback = image.previousElementSibling;
+      if (fallback) fallback.hidden = false;
+    };
+    image.addEventListener("error", showGeneratedCover);
+    if (image.complete && image.naturalWidth === 0) showGeneratedCover();
+  });
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/service-worker.js").catch(() => {});
   }
@@ -36,8 +45,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const currentPosition = window.scrollY + 130;
     links.forEach((link) => {
       const href = link.getAttribute("href");
-      if (!href || !href.startsWith("#")) return;
-      const section = document.querySelector(href);
+      if (!href) return;
+      const url = new URL(href, window.location.href);
+      if (url.origin !== window.location.origin || url.pathname !== window.location.pathname || !url.hash) return;
+      const section = document.getElementById(decodeURIComponent(url.hash.slice(1)));
       if (!section) return;
       const active = section.offsetTop <= currentPosition && section.offsetTop + section.offsetHeight > currentPosition;
       link.classList.toggle("active", active);
@@ -60,13 +71,20 @@ document.addEventListener("DOMContentLoaded", () => {
   // Tutup menu mobile saat link diklik.
   links.forEach((link) => {
     link.addEventListener("click", () => {
-      const collapse = window.bootstrap ? bootstrap.Collapse.getInstance(menu) : null;
-      if (collapse) collapse.hide();
+      const collapse = window.bootstrap && menu
+        ? bootstrap.Collapse.getOrCreateInstance(menu, { toggle: false }) : null;
+      if (!collapse) return;
+      if (menu.classList.contains("collapsing")) {
+        menu.addEventListener("shown.bs.collapse", () => collapse.hide(), { once: true });
+      } else {
+        collapse.hide();
+      }
     });
   });
 
   /* ===== Reveal on scroll (IntersectionObserver) ===== */
   if ("IntersectionObserver" in window && !reduceMotion) {
+    document.documentElement.classList.add("js-reveal");
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
@@ -122,9 +140,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const lightboxImage = document.getElementById("lightboxImage");
   const lightboxClose = document.getElementById("lightboxClose");
   const galleryItems = document.querySelectorAll("[data-lightbox-src]");
+  let previousFocus = null;
 
   const openLightbox = (src, alt) => {
     if (!lightbox || !lightboxImage) return;
+    previousFocus = document.activeElement;
     lightboxImage.src = src;
     lightboxImage.alt = alt || "Pratinjau foto galeri";
     lightbox.classList.add("is-open");
@@ -137,6 +157,7 @@ document.addEventListener("DOMContentLoaded", () => {
     lightbox.classList.remove("is-open");
     lightboxImage.removeAttribute("src");
     document.body.style.overflow = "";
+    previousFocus?.focus();
   };
 
   galleryItems.forEach((item) => {
@@ -158,6 +179,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && lightbox?.classList.contains("is-open")) closeLightbox();
+    if (e.key === "Tab" && lightbox?.classList.contains("is-open")) {
+      e.preventDefault();
+      lightboxClose?.focus();
+    }
   });
 
   // Inisialisasi awal.
