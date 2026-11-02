@@ -29,16 +29,16 @@
                                 <input type="text" name="judul" class="form-control" value="{{ old('judul', $buku->judul ?? '') }}" required>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Pengarang <span class="text-danger">*</span></label>
-                                <input type="text" name="pengarang" class="form-control" value="{{ old('pengarang', $buku->pengarang ?? '') }}" required>
+                                <label class="form-label fw-bold">Pengarang</label>
+                                <input type="text" name="pengarang" class="form-control" value="{{ old('pengarang', $buku->pengarang ?? '') }}">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Penerbit <span class="text-danger">*</span></label>
-                                <input type="text" name="penerbit" class="form-control" value="{{ old('penerbit', $buku->penerbit ?? '') }}" required>
+                                <label class="form-label fw-bold">Penerbit</label>
+                                <input type="text" name="penerbit" class="form-control" value="{{ old('penerbit', $buku->penerbit ?? '') }}">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label fw-bold">Tahun Terbit <span class="text-danger">*</span></label>
-                                <input type="number" name="tahun_terbit" class="form-control" value="{{ old('tahun_terbit', $buku->tahun_terbit ?? '') }}" required>
+                                <label class="form-label fw-bold">Tahun Terbit</label>
+                                <input type="number" name="tahun_terbit" class="form-control" value="{{ old('tahun_terbit', $buku->tahun_terbit ?? '') }}">
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label fw-bold">ISBN</label>

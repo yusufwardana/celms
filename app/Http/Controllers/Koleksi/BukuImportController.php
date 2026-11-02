@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Eksemplar;
 use App\Services\BukuImportAssets;
 use App\Services\BukuImportService;
+use App\Services\SpreadsheetCatalogRebuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -26,7 +27,23 @@ class BukuImportController extends Controller
 {
     private const IMPORT_TIMEOUT_SECONDS = 600;
 
-    public function __construct(private readonly BukuImportService $service, private readonly BukuImportAssets $assets) {}
+    public function __construct(
+        private readonly BukuImportService $service,
+        private readonly BukuImportAssets $assets,
+        private readonly SpreadsheetCatalogRebuilder $catalogRebuilder,
+    ) {}
+
+    public function catalogRebuildPreview(): View
+    {
+        return view('koleksi.buku.rebuild-preview', ['preview' => $this->catalogRebuilder->preview()]);
+    }
+
+    public function catalogRebuild(): View
+    {
+        $result = $this->catalogRebuilder->rebuild();
+
+        return view('koleksi.buku.import-result', compact('result'));
+    }
 
     public function create(): View
     {

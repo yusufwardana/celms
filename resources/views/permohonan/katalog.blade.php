@@ -76,7 +76,7 @@
                     {{-- Body --}}
                     <div class="card-body d-flex flex-column p-4">
                         <h6 class="fw-bold mb-1 text-truncate" title="{{ $buku->judul }}">{{ $buku->judul }}</h6>
-                        <p class="text-muted small mb-2 text-truncate">{{ $buku->pengarang }}</p>
+                        <p class="text-muted small mb-2 text-truncate">{{ $buku->pengarang ?: 'Pengarang belum dicatat' }}</p>
 
                         @if($buku->kategori->isNotEmpty())
                             <span class="badge bg-light text-muted mb-3 align-self-start">{{ $buku->kategori->first()->nama }}</span>

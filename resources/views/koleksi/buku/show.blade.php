@@ -29,7 +29,7 @@
                 <div class="card-body p-4 text-center">
                     <img src="{{ $buku->cover_url }}" alt="Cover" class="img-fluid rounded shadow-sm mb-4" style="max-height: 250px;">
                     <h5 class="fw-bold mb-1">{{ $buku->judul }}</h5>
-                    <p class="text-muted mb-3">{{ $buku->pengarang }}</p>
+                    <p class="text-muted mb-3">{{ $buku->pengarang ?: 'Pengarang belum dicatat' }}</p>
 
                     @if($buku->is_digital)
                         <span class="badge bg-info-subtle text-info px-3 py-2 rounded-pill"><i class="fa-solid fa-laptop me-1"></i> E-Book Tersedia</span>
@@ -39,10 +39,10 @@
 
                     <ul class="list-group list-group-flush text-start small">
                         <li class="list-group-item px-0 d-flex justify-content-between">
-                            <span class="text-muted">Penerbit</span> <span class="fw-bold">{{ $buku->penerbit }}</span>
+                            <span class="text-muted">Penerbit</span> <span class="fw-bold">{{ $buku->penerbit ?: 'Belum dicatat' }}</span>
                         </li>
                         <li class="list-group-item px-0 d-flex justify-content-between">
-                            <span class="text-muted">Tahun</span> <span class="fw-bold">{{ $buku->tahun_terbit }}</span>
+                            <span class="text-muted">Tahun</span> <span class="fw-bold">{{ $buku->tahun_terbit ?: 'Belum dicatat' }}</span>
                         </li>
                         <li class="list-group-item px-0 d-flex justify-content-between">
                             <span class="text-muted">ISBN</span> <span class="fw-bold">{{ $buku->isbn ?? '-' }}</span>

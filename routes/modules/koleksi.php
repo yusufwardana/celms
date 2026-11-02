@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Route;
  */
 Route::controller(BukuImportController::class)->prefix('koleksi/buku/import')->name('koleksi.buku.import.')->middleware(['auth', 'can:viewAny,App\Models\Buku', 'can:create,App\Models\Buku'])->group(function () {
     Route::get('/', 'create')->name('create');
+    Route::get('/rebuild-preview', 'catalogRebuildPreview')->name('rebuild.preview');
+    Route::post('/rebuild', 'catalogRebuild')->name('rebuild');
     Route::get('/template', 'template')->name('template');
     Route::post('/preview', 'preview')->name('preview');
     Route::post('/confirm', 'confirm')->name('confirm');

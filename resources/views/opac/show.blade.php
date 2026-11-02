@@ -150,9 +150,9 @@ body{
 
                         <ul class="meta-list">
                             <li><span>ISBN</span><span>{{ $book->isbn ?? '-' }}</span></li>
-                            <li><span>Pengarang</span><span>{{ $book->pengarang ?? '-' }}</span></li>
-                            <li><span>Penerbit</span><span>{{ $book->penerbit ?? '-' }}</span></li>
-                            <li><span>Tahun Terbit</span><span>{{ $book->tahun_terbit ?? '-' }}</span></li>
+                            <li><span>Pengarang</span><span>{{ $book->pengarang ?: 'Belum dicatat' }}</span></li>
+                            <li><span>Penerbit</span><span>{{ $book->penerbit ?: 'Belum dicatat' }}</span></li>
+                            <li><span>Tahun Terbit</span><span>{{ $book->tahun_terbit ?: 'Belum dicatat' }}</span></li>
                             <li><span>Kategori</span><span>{{ $kategoriNama ?: '-' }}</span></li>
                             <li><span>Lokasi Rak</span><span>{{ $book->rakLokasi->nama ?? '-' }}</span></li>
                         </ul>

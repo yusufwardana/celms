@@ -4,6 +4,11 @@
 <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-4">
     <h3 class="fw-bold">Import Buku dan Eksemplar</h3>
     <p>Satu baris untuk satu judul. Data hanya disimpan setelah preview dikonfirmasi. Import hanya menambah buku baru; ISBN yang sudah terdaftar ditolak.</p>
+    <div class="border border-primary-subtle bg-primary-subtle rounded-4 p-4 mb-4">
+        <h4 class="h5 fw-bold">Bangun Ulang Katalog dari Spreadsheet</h4>
+        <p class="mb-3">Ambil data langsung dari Laporan_Koleksi_Buku, rapikan judul, gabungkan judul yang sama, lalu tinjau sebelum mengganti katalog lokal.</p>
+        <a class="btn btn-primary" href="{{ route('koleksi.buku.import.rebuild.preview') }}">Pratinjau Spreadsheet</a>
+    </div>
     @if($errors->any())
         <div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif

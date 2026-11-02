@@ -32,13 +32,13 @@
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-body p-4">
                     <h2 class="fw-bold mb-2">{{ $buku->judul }}</h2>
-                    <p class="text-muted mb-3"><i class="fa-solid fa-user-pen me-2"></i> {{ $buku->pengarang }}</p>
+                    <p class="text-muted mb-3"><i class="fa-solid fa-user-pen me-2"></i> {{ $buku->pengarang ?: 'Pengarang belum dicatat' }}</p>
 
                     <div class="row mb-4">
                         <div class="col-sm-4 mb-2"><small class="text-muted d-block">ISBN</small><span class="fw-bold">{{ $buku->isbn ?? '-' }}</span></div>
                         <div class="col-sm-4 mb-2"><small class="text-muted d-block">Kategori</small><span class="fw-bold">{{ $buku->kategori->isNotEmpty() ? $buku->kategori->pluck('nama')->join(', ') : '-' }}</span></div>
-                        <div class="col-sm-4 mb-2"><small class="text-muted d-block">Penerbit</small><span class="fw-bold">{{ $buku->penerbit ?? '-' }}</span></div>
-                        <div class="col-sm-4 mb-2"><small class="text-muted d-block">Tahun Terbit</small><span class="fw-bold">{{ $buku->tahun_terbit ?? '-' }}</span></div>
+                        <div class="col-sm-4 mb-2"><small class="text-muted d-block">Penerbit</small><span class="fw-bold">{{ $buku->penerbit ?: 'Belum dicatat' }}</span></div>
+                        <div class="col-sm-4 mb-2"><small class="text-muted d-block">Tahun Terbit</small><span class="fw-bold">{{ $buku->tahun_terbit ?: 'Belum dicatat' }}</span></div>
                         <div class="col-sm-4 mb-2"><small class="text-muted d-block">Lokasi Rak</small><span class="fw-bold">{{ $buku->rakLokasi?->nama ?? '-' }}</span></div>
                     </div>
 

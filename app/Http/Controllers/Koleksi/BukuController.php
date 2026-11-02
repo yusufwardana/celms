@@ -31,7 +31,7 @@ class BukuController extends Controller
             return datatables()->eloquent($query)
                 ->addIndexColumn()
                 ->addColumn('cover', fn (Buku $buku) => '<img src="'.e($buku->cover_url).'" alt="cover" class="rounded" style="width:50px;height:65px;object-fit:cover">')
-                ->addColumn('judul_buku', fn (Buku $buku) => '<strong>'.e($buku->judul).'</strong><br><small class="text-muted">'.e($buku->pengarang).'</small>')
+                ->addColumn('judul_buku', fn (Buku $buku) => '<strong>'.e($buku->judul).'</strong><br><small class="text-muted">'.e($buku->pengarang ?: 'Pengarang belum dicatat').'</small>')
                 ->addColumn('stok', fn (Buku $buku) => $buku->eksemplar->count().' eksemplar')
                 ->addColumn('action', fn (Buku $buku) => view('koleksi.buku._action', compact('buku'))->render())
                 ->rawColumns(['cover', 'judul_buku', 'action'])
