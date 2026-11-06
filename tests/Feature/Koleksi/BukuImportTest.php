@@ -233,7 +233,7 @@ class BukuImportTest extends TestCase
         $invalid = $service->validateRows([['judul' => 'Invalid PDF mode', 'file_digital' => 'book.pdf']], $assets);
         $this->assertStringContainsString('is_digital=1', implode(' ', $invalid['errors']));
         $result = $service->import([['judul' => 'Digital with stock', 'file_digital' => 'book.pdf', 'is_digital' => 1, 'jumlah_eksemplar' => 1]], $assets);
-        $this->assertSame(['books' => 1, 'copies' => 1], $result);
+        $this->assertSame(['books' => 1, 'copies' => 1, 'updated' => 0, 'skipped' => 0], $result);
         $buku = Buku::where('judul', 'Digital with stock')->firstOrFail();
         $this->assertTrue($buku->is_digital);
         Storage::disk('public')->assertExists($buku->file_digital);
@@ -295,7 +295,7 @@ class BukuImportTest extends TestCase
         $this->assertSame([], $preview['errors']);
         $this->assertDatabaseMissing('buku', ['isbn' => 'IMPORT-ISBN']);
         $result = $service->import($preview['rows']);
-        $this->assertSame(['books' => 1, 'copies' => 2], $result);
+        $this->assertSame(['books' => 1, 'copies' => 2, 'updated' => 0, 'skipped' => 0], $result);
         $buku = Buku::where('isbn', 'IMPORT-ISBN')->firstOrFail();
         $this->assertSame($rak->id, $buku->rak_lokasi_id);
         $this->assertSame(120, $buku->halaman);
@@ -321,7 +321,7 @@ class BukuImportTest extends TestCase
         $service = app(BukuImportService::class);
         $rows = $service->validateRows([['judul' => 'Tanpa stok'], ['judul' => 'Dengan stok', 'jumlah_eksemplar' => 2]])['rows'];
         $result = $service->import($rows);
-        $this->assertSame(['books' => 2, 'copies' => 2], $result);
+        $this->assertSame(['books' => 2, 'copies' => 2, 'updated' => 0, 'skipped' => 0], $result);
         $buku = Buku::where('judul', 'Dengan stok')->firstOrFail();
         $this->assertCount(2, $buku->eksemplar);
         $this->assertNotSame($buku->eksemplar[0]->nomor_barcode, $buku->eksemplar[1]->nomor_barcode);
@@ -330,7 +330,7 @@ class BukuImportTest extends TestCase
     public function test_preview_accepts_twenty_thousand_copies(): void
     {
         $this->operator();
-        $rows = array_fill(0, 20, ['judul' => 'Capacity test', 'jumlah_eksemplar' => 1000]);
+        $rows = array_map(fn (int $index) => ['judul' => 'Capacity test '.$index, 'jumlah_eksemplar' => 1000], range(1, 20));
         $response = $this->post(route('koleksi.buku.import.preview'), ['file' => $this->workbook($rows)]);
 
         $response->assertOk()->assertSee('Konfirmasi Import');
@@ -340,8 +340,8 @@ class BukuImportTest extends TestCase
 
     public function test_import_rejects_twenty_thousand_and_one_copies_without_writing(): void
     {
-        $rows = array_fill(0, 20, ['judul' => 'Over capacity test', 'jumlah_eksemplar' => 1000]);
-        $rows[] = ['judul' => 'Over capacity test', 'jumlah_eksemplar' => 1];
+        $rows = array_map(fn (int $index) => ['judul' => 'Over capacity test '.$index, 'jumlah_eksemplar' => 1000], range(1, 20));
+        $rows[] = ['judul' => 'Over capacity test extra', 'jumlah_eksemplar' => 1];
         $service = app(BukuImportService::class);
         $preview = $service->validateRows($rows);
         $this->assertSame(['Import harus berisi 1–1000 judul dan maksimal 20000 eksemplar.'], $preview['errors']);
@@ -359,13 +359,13 @@ class BukuImportTest extends TestCase
     public function test_import_creates_twenty_thousand_unique_copies(): void
     {
         $this->operator();
-        $rows = array_fill(0, 20, ['judul' => 'Large import test', 'jumlah_eksemplar' => 1000]);
+        $rows = array_map(fn (int $index) => ['judul' => 'Large import test '.$index, 'jumlah_eksemplar' => 1000], range(1, 20));
         $preview = $this->post(route('koleksi.buku.import.preview'), ['file' => $this->workbook($rows)]);
         $preview->assertOk();
         $response = $this->post(route('koleksi.buku.import.confirm'), ['token' => $preview->viewData('token')]);
         $response->assertOk()->assertSee('Import selesai.');
-        $this->assertSame(['books' => 20, 'copies' => 20000], $response->viewData('result'));
-        $bookIds = Buku::where('judul', 'Large import test')->pluck('id');
+        $this->assertSame(['books' => 20, 'copies' => 20000, 'updated' => 0, 'skipped' => 0], $response->viewData('result'));
+        $bookIds = Buku::where('judul', 'like', 'Large import test %')->pluck('id');
         $copies = Eksemplar::whereIn('buku_id', $bookIds);
         $this->assertSame(20000, $copies->count());
         $this->assertSame(20000, (clone $copies)->distinct()->count('nomor_barcode'));

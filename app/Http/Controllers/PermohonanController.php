@@ -328,7 +328,13 @@ class PermohonanController extends Controller
         $bukuOptions = [];
         foreach ($peminjaman->detailPeminjaman as $detail) {
             $bukuOptions[$detail->id] = Eksemplar::where('buku_id', $detail->buku_id)
-                ->whereIn('status_sirkulasi', ['tersedia', 'dipesan'])
+                ->where(function ($query) use ($detail): void {
+                    $query->where('status_sirkulasi', 'tersedia')
+                        ->orWhere(function ($reserved) use ($detail): void {
+                            $reserved->where('id', $detail->requested_eksemplar_id)
+                                ->where('status_sirkulasi', 'dipesan');
+                        });
+                })
                 ->get()
                 ->map(fn ($e) => [
                     'id' => $e->id,

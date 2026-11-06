@@ -362,6 +362,9 @@ class PermohonanService
         try {
             foreach ($detailAssignments as $assignment) {
                 $detail = DetailPeminjaman::findOrFail($assignment['detail_id']);
+                if ($detail->peminjaman_id !== $peminjaman->id) {
+                    throw new \RuntimeException('Detail buku tidak sesuai dengan transaksi penyerahan.');
+                }
 
                 // Allow barcode verification if provided
                 if (! empty($assignment['barcode'])) {
@@ -389,6 +392,12 @@ class PermohonanService
                     }
                 }
 
+                if ($eksemplar->buku_id !== $detail->buku_id) {
+                    throw new \RuntimeException('Eksemplar tidak sesuai dengan buku pada transaksi penyerahan.');
+                }
+                if ($eksemplar->status_sirkulasi === 'dipesan' && $detail->requested_eksemplar_id !== $eksemplar->id) {
+                    throw new \RuntimeException('Eksemplar telah dipesan untuk transaksi lain.');
+                }
                 if (! in_array($eksemplar->status_sirkulasi, ['tersedia', 'dipesan'])) {
                     throw new \RuntimeException(
                         "Eksemplar \"{$eksemplar->nomor_barcode}\" tidak tersedia."

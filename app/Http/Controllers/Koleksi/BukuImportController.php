@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Koleksi;
 
 use App\Http\Controllers\Controller;
+use App\Models\Buku;
 use App\Models\Eksemplar;
 use App\Services\BukuImportAssets;
 use App\Services\BukuImportService;
@@ -78,6 +79,9 @@ class BukuImportController extends Controller
             $file = $request->file('file')->store($directory, 'local');
             $assets = $request->hasFile('archive') ? $this->assets->unpack($request->file('archive')->getRealPath(), $directory) : [];
             $preview = $this->service->preview(Storage::disk('local')->path($file), $assets);
+            if ($preview['errors'] === []) {
+                $this->authorizeUpdates($preview['rows']);
+            }
             if (array_sum(array_column($preview['rows'], 'jumlah_eksemplar')) > 0) {
                 Gate::authorize('create', Eksemplar::class);
             }
@@ -128,6 +132,7 @@ class BukuImportController extends Controller
             if ($preview['errors']) {
                 return view('koleksi.buku.import-preview', compact('preview', 'token'));
             }
+            $this->authorizeUpdates($preview['rows']);
             $metadata['consumed'] = true;
             if (! $disk->put($directory.'/preview.json', json_encode($metadata, JSON_THROW_ON_ERROR))) {
                 throw ValidationException::withMessages(['token' => 'Gagal mengunci preview. Unggah ulang file.']);
@@ -161,6 +166,15 @@ class BukuImportController extends Controller
         foreach ($disk->directories('buku-imports') as $directory) {
             if ($disk->lastModified($directory) < now()->subMinutes(35)->timestamp) {
                 $disk->deleteDirectory($directory);
+            }
+        }
+    }
+
+    private function authorizeUpdates(array $rows): void
+    {
+        foreach ($rows as $row) {
+            if (($row['action'] ?? null) === 'update') {
+                Gate::authorize('update', Buku::where('kode_koleksi', $row['kode_koleksi'])->firstOrFail());
             }
         }
     }

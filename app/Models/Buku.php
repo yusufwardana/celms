@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Buku extends Model
 {
@@ -14,6 +15,7 @@ class Buku extends Model
     protected $table = 'buku';
 
     protected $fillable = [
+        'kode_koleksi',
         'isbn',
         'judul',
         'pengarang',
@@ -28,6 +30,13 @@ class Buku extends Model
         'file_digital',
         'rak_lokasi_id',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Buku $book): void {
+            $book->kode_koleksi ??= (string) Str::uuid();
+        });
+    }
 
     protected function casts(): array
     {

@@ -19,17 +19,6 @@ class BukuService
     {
         $query = Buku::with(['kategori', 'rakLokasi', 'eksemplar']);
 
-        if ($request->filled('search') && $request->filled('search.value')) {
-            $search = $request->input('search.value');
-            $query->where(function (Builder $q) use ($search) {
-                $q->where('judul', 'like', "%{$search}%")
-                    ->orWhere('isbn', 'like', "%{$search}%")
-                    ->orWhereHas('kategori', fn (Builder $q2) => $q2->where('nama_kategori', 'like', "%{$search}%"))
-                    ->orWhere('penerbit', 'like', "%{$search}%")
-                    ->orWhere('pengarang', 'like', "%{$search}%");
-            });
-        }
-
         // Filter by kategori (many-to-many via buku_kategori pivot)
         if ($request->filled('kategori_id')) {
             $query->whereHas('kategori', fn (Builder $q) => $q->where('kategori.id', $request->input('kategori_id')));
@@ -41,6 +30,17 @@ class BukuService
         }
 
         return $query;
+    }
+
+    public function search(Builder $query, string $search): void
+    {
+        $query->where(function (Builder $query) use ($search): void {
+            $query->where('judul', 'like', "%{$search}%")
+                ->orWhere('isbn', 'like', "%{$search}%")
+                ->orWhere('pengarang', 'like', "%{$search}%")
+                ->orWhere('penerbit', 'like', "%{$search}%")
+                ->orWhereHas('kategori', fn (Builder $category) => $category->where('nama_kategori', 'like', "%{$search}%"));
+        });
     }
 
     /**

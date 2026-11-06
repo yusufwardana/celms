@@ -187,6 +187,63 @@ class PatchUpdateLifecycleTest extends TestCase
         $this->assertSame('1.1', app(SystemUpdateService::class)->currentVersion());
     }
 
+    public function test_database_migration_patch_requires_verified_backup_and_runs_migrate(): void
+    {
+        $migrationPackage = $this->createMigrationPatch();
+        $retryPackage = $this->root.'/migration-retry.zip';
+        File::copy($migrationPackage, $retryPackage);
+        $preview = app(SystemUpdateService::class)->preview($migrationPackage);
+        $this->assertTrue($preview['manifest']['migrations']);
+
+        config(['version.database_backup_path' => null]);
+        try {
+            app(SystemUpdateService::class)->install(User::factory()->create(), $migrationPackage);
+            $this->fail('A migration patch must require a verified database backup.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('backup database DEVLIB', $exception->getMessage());
+        }
+
+        $backupPath = $this->createVerifiedDatabaseBackup();
+        $commands = [];
+        config([
+            'version.database_backup_path' => $backupPath,
+            'version.database_backup_database' => 'celms_test',
+            'version.artisan_runner' => static function (string $command, array $parameters = []) use (&$commands): void {
+                $commands[] = $command;
+            },
+        ]);
+        $update = app(SystemUpdateService::class)->install(User::factory()->create(), $retryPackage);
+
+        $this->assertSame('success', $update->status);
+        $this->assertContains('migrate', $commands);
+        $this->assertSame('<?php return new class {};', File::get($this->source.'/database/migrations/2026_11_02_120000_add_catalog_index.php'));
+        $this->assertTrue($update->metadata['migrations']);
+
+        $nextBaseline = 'database-failure-'.bin2hex(random_bytes(4));
+        $this->cli(['baseline', '--source', $this->source, '--id', $nextBaseline, '--version', '1.1.1']);
+        $failedMigration = 'database/migrations/2026_11_03_120000_add_checkout_index.php';
+        File::put($this->source.'/'.$failedMigration, '<?php return new class {};');
+        $failedPackage = $this->cli([
+            'build', '--source', $this->source, '--baseline', $nextBaseline, '--version', '1.1.2',
+            '--description', 'Uji pemulihan migrasi', '--allow-untested', 'yes',
+        ])['zipPath'];
+        File::delete($this->source.'/'.$failedMigration);
+        config(['version.artisan_runner' => static function (string $command): int {
+            return $command === 'migrate' ? 1 : 0;
+        }]);
+
+        try {
+            app(SystemUpdateService::class)->install(User::factory()->create(), $failedPackage);
+            $this->fail('A failed migration must fail the update.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('migrate', $exception->getMessage());
+        }
+        $failedUpdate = SystemUpdate::latest('id')->firstOrFail();
+        $this->assertSame('failed', $failedUpdate->status);
+        $this->assertStringContainsString($backupPath, $failedUpdate->log);
+        $this->assertFileDoesNotExist($this->source.'/'.$failedMigration);
+    }
+
     /** @param array<int, string> $arguments @return array<string, mixed> */
     private function cli(array $arguments): array
     {
@@ -194,5 +251,38 @@ class PatchUpdateLifecycleTest extends TestCase
         $process->mustRun();
 
         return json_decode($process->getOutput(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    private function createMigrationPatch(): string
+    {
+        $baselineId = 'database-fixture-'.bin2hex(random_bytes(4));
+        $this->cli(['baseline', '--source', $this->source, '--id', $baselineId, '--version', '1.1.0']);
+        File::ensureDirectoryExists($this->source.'/database/migrations');
+        File::put($this->source.'/database/migrations/2026_11_02_120000_add_catalog_index.php', '<?php return new class {};');
+        $result = $this->cli([
+            'build', '--source', $this->source, '--baseline', $baselineId, '--version', '1.1.1',
+            '--description', 'Paket migrasi database', '--allow-untested', 'yes',
+        ]);
+        File::delete($this->source.'/database/migrations/2026_11_02_120000_add_catalog_index.php');
+
+        return $result['zipPath'];
+    }
+
+    private function createVerifiedDatabaseBackup(): string
+    {
+        $sql = '-- isolated test backup';
+        $path = $this->root.'/database-backup.zip';
+        $archive = new \ZipArchive;
+        $archive->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $archive->addFromString('database.sql', $sql);
+        $archive->addFromString('backup.json', json_encode([
+            'format' => 'devlib-database-backup-v1',
+            'database' => 'celms_test',
+            'sql_file' => 'database.sql',
+            'sql_sha256' => hash('sha256', $sql),
+        ], JSON_THROW_ON_ERROR));
+        $archive->close();
+
+        return $path;
     }
 }

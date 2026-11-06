@@ -38,6 +38,7 @@ Route::controller(BukuController::class)->prefix('koleksi/buku')->name('koleksi.
     Route::get('/{buku}/barcode', 'printBarcode')->name('barcode')->middleware('menu:koleksi.buku.print');
     Route::post('/print-barcode', 'printBarcodes')->name('print_barcode')->middleware('menu:koleksi.buku.print');
     Route::post('/export', 'export')->name('export')->middleware('menu:koleksi.buku.export_pdf,koleksi.buku.export_excel');
+    Route::post('/export-assets', 'exportAssets')->name('export.assets')->middleware('menu:koleksi.buku.export_excel');
 });
 
 // Eksemplar (stok fisik buku)

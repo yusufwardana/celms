@@ -4,4 +4,4 @@ Before planning or editing, find the row whose globs match the file's path and r
 
 | Applies to | Rule file |
 | --- | --- |
-| app/Services/SystemUpdateService.php | .ai/rules/services.md |
+| app/Services/SystemUpdateService.php, app/Services/Buku*.php, app/Services/PermohonanService.php | .ai/rules/services.md |

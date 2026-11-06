@@ -1,9 +1,17 @@
 ---
 paths:
   - app/Services/SystemUpdateService.php
+  - 'app/Services/Buku*.php'
+  - app/Services/PermohonanService.php
 ---
 
 # Services
 
 ## Patch ZIP baseline, version and rollback contract
-Patch format 2 must verify RSA/SHA-256 signatures and baseline hashes before writing. Keep the installation lock independent of the configured cache driver. Persist installed identity in storage/app/installed-release.json and restore it with file rollback; migration recovery remains separate. Never include private keys, database dumps, uploaded media, or environment configuration in code patches.
+Patch format 2 must verify RSA/SHA-256 signatures and baseline hashes before writing. Keep the installation lock independent of the configured cache driver. Persist installed identity in storage/app/installed-release.json and restore it with file rollback; migration recovery remains separate. New Laravel migration files may be included and run only with a verified CELMS database backup artifact configured; never include private keys, database dumps, uploaded media, or environment configuration in code patches. Existing migrations cannot be changed in a patch. If migration execution fails, database restoration remains a separate manual recovery step.
+
+## Portable book identity and imports
+Keep kode_koleksi stable across exports and edits; database IDs and ISBN are not portable identities for this catalog. Export active books and a separate eksemplar worksheet with original barcodes; media travels in the companion ZIP. Revalidate imports at confirmation, authorize book updates, and preserve destination circulation state and historical copies. Unknown author/publisher/year remain null. Similar class numbers (X/10) require review, never automatic merging.
+
+## Handover ownership and reserved copies
+Handover must verify detail ownership, book ownership of the selected copy, and that a reserved copy belongs to the same request. The form must include its own reserved copy and exclude other reservations. Keyboard barcode scanners submit the complete code on Enter; never clear the input for each character.

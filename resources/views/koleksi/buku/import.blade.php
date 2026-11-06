@@ -3,7 +3,8 @@
 @section('content')
 <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-4">
     <h3 class="fw-bold">Import Buku dan Eksemplar</h3>
-    <p>Satu baris untuk satu judul. Data hanya disimpan setelah preview dikonfirmasi. Import hanya menambah buku baru; ISBN yang sudah terdaftar ditolak.</p>
+    <p>Satu baris untuk satu judul. Tinjau data baru, perubahan, dan data yang dilewati sebelum mengonfirmasi. Gunakan kode_koleksi dari hasil ekspor untuk memperbarui buku yang sama, termasuk buku tanpa ISBN.</p>
+    <div class="alert alert-info">Untuk memindahkan koleksi, unggah Excel hasil ekspor beserta ZIP lampirannya. Pertahankan lembar <strong>buku</strong> dan <strong>eksemplar</strong>, kode koleksi, serta barcode. Kode DDC dan rak harus tersedia di master tujuan. Eksemplar yang sudah ada tidak digandakan dan status sirkulasinya tetap mengikuti server tujuan.</div>
     <div class="border border-primary-subtle bg-primary-subtle rounded-4 p-4 mb-4">
         <h4 class="h5 fw-bold">Bangun Ulang Katalog dari Spreadsheet</h4>
         <p class="mb-3">Ambil data langsung dari Laporan_Koleksi_Buku, rapikan judul, gabungkan judul yang sama, lalu tinjau sebelum mengganti katalog lokal.</p>
@@ -14,7 +15,8 @@
     @endif
     <a class="btn btn-outline-success mb-3" href="{{ route('koleksi.buku.import.template') }}">Unduh Template Excel</a>
     <ul class="small text-muted">
-        <li>Judul wajib diisi. Kolom tambahan opsional. Pengarang/penerbit default “-”, bahasa Indonesia, tahun terbit tahun ini.</li>
+        <li>Judul wajib diisi. Pengarang, penerbit, dan tahun yang belum diketahui tetap kosong; bahasa default Indonesia. Jangan membuat ISBN pengganti.</li>
+        <li>kode_koleksi dibuat otomatis untuk buku baru. Untuk pembaruan, gunakan kode dari hasil ekspor. Identitas judul, pengarang, penerbit, tahun, dan edisi yang sama tanpa kode akan ditolak agar tidak menjadi duplikat.</li>
         <li>Isi kode_ddc dan kode_rak sesuai master yang aktif. Beberapa kategori dipisahkan titik koma (;).</li>
         <li>jumlah_eksemplar default 0 (maksimal 1000 per judul). barcode_eksemplar dipisahkan ; dan jumlahnya harus cocok. Kosongkan untuk barcode otomatis.</li>
         <li>ISBN, kode DDC, kode rak, dan barcode harus disimpan sebagai teks agar angka nol di depan tetap utuh.</li>

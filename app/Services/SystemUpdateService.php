@@ -266,8 +266,9 @@ class SystemUpdateService
                 $log = mb_substr($e->getMessage(), 0, 2000);
 
                 if (! empty($migrationStarted)) {
-                    $log .= ' | Beberapa file mungkin sudah diterapkan. DB rollback BELUM tersedia — '
-                        .'pulihkan manual dari backup: '.($update->backup_path ?? 'n/a');
+                    $databaseBackupPath = config('version.database_backup_path');
+                    $log .= ' | Beberapa file mungkin sudah diterapkan. DB rollback BELUM otomatis — '
+                        .'pulihkan database secara manual dari artifact: '.(is_string($databaseBackupPath) ? $databaseBackupPath : 'UPDATE_DATABASE_BACKUP_PATH belum tersedia');
                 }
 
                 $rollbackLog = '';
@@ -568,6 +569,28 @@ class SystemUpdateService
             $required = $m['requires_php'];
             if (is_string($required) && ! $this->checkPhpConstraint($required)) {
                 throw new \RuntimeException('Paket tidak kompatibel dengan PHP '.PHP_VERSION.' (membutuhkan '.$required.').');
+            }
+        }
+
+        $migrationFlag = $m['migrations'] ?? false;
+        $fileHashes = $m['files'] ?? [];
+        $beforeHashes = $m['before'] ?? [];
+        if (! is_bool($migrationFlag) || ! is_array($fileHashes) || ! is_array($beforeHashes)) {
+            throw new \RuntimeException('Metadata migrasi paket tidak valid.');
+        }
+
+        $migrationFiles = array_filter(
+            array_keys($fileHashes),
+            static fn (mixed $path): bool => is_string($path) && str_starts_with($path, 'database/migrations/')
+        );
+        if ($migrationFlag !== (count($migrationFiles) > 0)) {
+            throw new \RuntimeException('Penanda migrasi paket tidak cocok dengan isi file.');
+        }
+
+        foreach ($migrationFiles as $migrationFile) {
+            if (! preg_match('~^database/migrations/\d{4}_\d{2}_\d{2}_\d{6}_[A-Za-z0-9_]+\.php$~D', $migrationFile)
+                || ($beforeHashes[$migrationFile] ?? null) !== null) {
+                throw new \RuntimeException('Paket hanya boleh menambahkan file migrasi Laravel baru.');
             }
         }
     }

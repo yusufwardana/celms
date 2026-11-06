@@ -4,18 +4,26 @@
 
 @section('content')
 <div class="fade-in">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
         <div>
             <h3 class="fw-bold mb-0">Katalog Buku</h3>
             <p class="text-muted mb-0">{{ user_can('koleksi.buku.create') || user_can('koleksi.buku.edit') || user_can('koleksi.buku.delete') ? 'Kelola data buku fisik dan e-book.' : 'Lihat katalog buku fisik dan e-book.' }}</p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 flex-wrap">
             @if(user_can('koleksi.buku.export_excel'))
             <form action="{{ route('koleksi.buku.export') }}" method="POST" class="d-inline">
                 @csrf
+                <input type="hidden" name="kategori_id" class="export-kategori">
+                <input type="hidden" name="rak_lokasi_id" class="export-rak">
                 <button type="submit" class="btn btn-success rounded-pill shadow-sm px-4">
                 <i class="fa-solid fa-file-excel me-2"></i> Export Excel
                 </button>
+            </form>
+            <form action="{{ route('koleksi.buku.export.assets') }}" method="POST" class="d-inline">
+                @csrf
+                <input type="hidden" name="kategori_id" class="export-kategori">
+                <input type="hidden" name="rak_lokasi_id" class="export-rak">
+                <button type="submit" class="btn btn-outline-success rounded-pill px-3">ZIP Cover / PDF</button>
             </form>
             @endif
             @if(user_can('koleksi.buku.create'))
@@ -32,6 +40,13 @@
         <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
+    @endif
+
+    @if($errors->any())
+        <div class="alert alert-danger" role="alert"><ul class="mb-0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+    @endif
+    @if(user_can('koleksi.buku.export_excel'))
+        <p class="small text-muted">Untuk memindahkan koleksi, unduh Excel dan ZIP cover/PDF dengan filter yang sama. Excel berisi lembar buku serta rincian eksemplar. Gunakan kode koleksi dan barcode hasil ekspor saat memperbarui.</p>
     @endif
 
     <div class="card border-0 shadow-sm rounded-4 mb-4">
@@ -133,6 +148,8 @@
         });
 
         $('#filterRak, #filterKategori').on('change', function() {
+            $('.export-kategori').val($('#filterKategori').val());
+            $('.export-rak').val($('#filterRak').val());
             table.draw();
         });
 

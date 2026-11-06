@@ -28,7 +28,8 @@ class ExportPayloadIntegrityTest extends TestCase
         $row = $export->map($buku->fresh(['rakLokasi', 'eksemplar']));
 
         $this->assertCount(count($export->headings()), $row);
-        $this->assertSame('ISBN', $export->headings()[0]);
+        $this->assertContains('isbn', $export->headings());
+        $this->assertContains('kode_koleksi', $export->headings());
     }
 
     public function test_buku_export_query_returns_builder_and_empty_is_safe(): void

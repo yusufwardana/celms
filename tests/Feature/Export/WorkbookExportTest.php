@@ -35,7 +35,7 @@ class WorkbookExportTest extends TestCase
 
         $this->assertSame($export->headings(), $rows[0]);
         $this->assertEquals($export->map($book->fresh(['rakLokasi', 'eksemplar'])), $rows[1]);
-        $this->assertSame('0012345678901', $rows[1][0]);
+        $this->assertSame('0012345678901', $rows[1][array_search('isbn', $export->headings(), true)]);
     }
 
     public function test_view_export_serializes_report_headers_and_data(): void

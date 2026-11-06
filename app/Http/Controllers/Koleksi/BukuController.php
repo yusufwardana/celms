@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Koleksi;
 
-use App\Exports\BukuExport;
+use App\Exports\BukuWorkbookExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Koleksi\Buku\StoreBukuRequest;
 use App\Http\Requests\Koleksi\Buku\UpdateBukuRequest;
 use App\Models\Buku;
 use App\Models\Kategori;
 use App\Models\RakLokasi;
+use App\Services\BukuExportAssets;
 use App\Services\BukuService;
+use App\Services\BukuSpreadsheetRuntime;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +32,12 @@ class BukuController extends Controller
             $query = $this->bukuService->datatableQuery($request);
 
             return datatables()->eloquent($query)
+                ->filter(function (Builder $query) use ($request): void {
+                    $search = trim((string) $request->input('search.value', ''));
+                    if ($search !== '') {
+                        $this->bukuService->search($query, $search);
+                    }
+                })
                 ->addIndexColumn()
                 ->addColumn('cover', fn (Buku $buku) => '<img src="'.e($buku->cover_url).'" alt="cover" class="rounded" style="width:50px;height:65px;object-fit:cover">')
                 ->addColumn('judul_buku', fn (Buku $buku) => '<strong>'.e($buku->judul).'</strong><br><small class="text-muted">'.e($buku->pengarang ?: 'Pengarang belum dicatat').'</small>')
@@ -111,8 +120,13 @@ class BukuController extends Controller
         return view('koleksi.buku.print_barcode', compact('bukus'));
     }
 
-    public function export(Request $request): BinaryFileResponse
+    public function export(Request $request, BukuSpreadsheetRuntime $runtime): BinaryFileResponse
     {
-        return Excel::download(new BukuExport($request->all()), 'buku_'.date('Y-m-d_His').'.xlsx');
+        return $runtime->run(fn (): BinaryFileResponse => Excel::download(new BukuWorkbookExport($request->only(['kategori_id', 'rak_lokasi_id'])), 'buku_'.date('Y-m-d_His').'.xlsx'));
+    }
+
+    public function exportAssets(Request $request, BukuExportAssets $assets): BinaryFileResponse
+    {
+        return response()->download($assets->create($request->only(['kategori_id', 'rak_lokasi_id'])), 'lampiran-buku_'.date('Y-m-d_His').'.zip')->deleteFileAfterSend();
     }
 }

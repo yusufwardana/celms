@@ -54,9 +54,9 @@
                                         {{-- Manual select --}}
                                         <select name="details[{{ $detail->id }}][eksemplar_id]" class="form-select form-select-sm eksemplar-select" data-buku-id="{{ $detail->buku_id }}" required>
                                             <option value="">— Pilih / Scan Eksemplar —</option>
-                                            @foreach($detail->buku?->eksemplar?->where('status_sirkulasi', 'tersedia') ?? [] as $eksemplar)
-                                                <option value="{{ $eksemplar->id }}" data-barcode="{{ $eksemplar->nomor_barcode }}">
-                                                    {{ $eksemplar->nomor_barcode }} ({{ $eksemplar->kondisi }})
+                                            @foreach($bukuOptions[$detail->id] ?? [] as $eksemplar)
+                                                <option value="{{ $eksemplar['id'] }}" data-barcode="{{ $eksemplar['nomor_barcode'] }}">
+                                                    {{ $eksemplar['nomor_barcode'] }} ({{ $eksemplar['kondisi'] }})
                                                 </option>
                                             @endforeach
                                         </select>
@@ -81,10 +81,10 @@
             <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top: 90px;">
                 <div class="card-body p-4">
                     <h6 class="fw-bold mb-3"><i class="fa-solid fa-barcode me-2 text-primary"></i> Scan Barcode (Opsional)</h6>
-                    <p class="text-muted small mb-3">Arahkan scanner ke barcode eksemplar fisik. Eksemplar akan otomatis terpilih.</p>
+                    <p class="text-muted small mb-3">Scan atau ketik barcode lalu tekan Enter. Kode yang ditempel juga langsung diperiksa.</p>
                     <div class="input-group mb-3">
                         <span class="input-group-text"><i class="fa-solid fa-barcode"></i></span>
-                        <input type="text" id="barcodeInput" class="form-control" placeholder="Scan barcode..." autocomplete="off">
+                        <input type="text" id="barcodeInput" class="form-control" placeholder="Scan barcode..." autocomplete="off" maxlength="50">
                     </div>
                     <div id="scanResult" class="scan-area"></div>
                 </div>
@@ -109,25 +109,35 @@ $(function () {
 
     $input.focus();
 
-    $input.on('input', function () {
-        const code = $(this).val().trim();
+    function verifyBarcode() {
+        const code = $input.val().trim();
         if (!code) return;
 
         // Find matching option
-        const $opt = $('.eksemplar-select option[data-barcode="' + code + '"]');
+        const $opt = $('.eksemplar-select option').filter(function () {
+            return this.dataset.barcode === code;
+        }).first();
         if ($opt.length) {
             const $select = $opt.closest('select');
             $select.val($opt.val()).trigger('change');
             $select.closest('.book-row').addClass('scan-success bg-success-subtle');
             $select.closest('.book-row').find('.check-icon').removeClass('d-none');
-            $result.html('<div class="alert alert-success border-0 small"><i class="fa-solid fa-check-circle me-1"></i> ' + ($opt.closest('.book-row').find('h6').text()) + ' — <strong>' + code + '</strong></div>');
-            $(this).val('').focus();
+            $result.empty().append($('<div>').addClass('alert alert-success border-0 small').text($opt.closest('.book-row').find('h6').text() + ' — ' + code));
+            $input.val('').focus();
             updateVerified();
         } else {
-            $result.html('<div class="alert alert-danger border-0 small"><i class="fa-solid fa-ban me-1"></i> Eksemplar tidak ditemukan untuk barcode: ' + code + '</div>');
-            $(this).val('').focus();
+            $result.empty().append($('<div>').addClass('alert alert-danger border-0 small').text('Eksemplar tidak ditemukan untuk barcode: ' + code));
+            $input.val('').focus();
+        }
+    }
+
+    $input.on('keydown', function (event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            verifyBarcode();
         }
     });
+    $input.on('paste', function () { setTimeout(verifyBarcode, 0); });
 
     $('.eksemplar-select').on('change', function () {
         if ($(this).val()) {

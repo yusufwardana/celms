@@ -22,7 +22,7 @@ class InstallerLifecycleTest extends TestCase
     {
         if (env('DB_CONNECTION') !== 'mysql'
             || env('DB_HOST') !== '127.0.0.1'
-            || (string) env('DB_PORT') !== '3306'
+            || (string) env('DB_PORT') !== (string) env('CELMS_INSTALLER_TEST_PORT', '3306')
             || env('DB_DATABASE') !== 'devlib_installer_test') {
             $this->markTestSkipped('Installer lifecycle requires the verified isolated MySQL database devlib_installer_test.');
         }
@@ -35,7 +35,7 @@ class InstallerLifecycleTest extends TestCase
         File::makeDirectory($this->testRoot.'/storage/framework/cache/data', 0755, true);
         File::makeDirectory($this->testRoot.'/storage/framework/views', 0755, true);
         File::makeDirectory($this->testRoot.'/public', 0755, true);
-        File::copy(base_path('.env.example'), $this->testRoot.'/.env');
+        File::put($this->testRoot.'/.env', "APP_NAME=InstallerTest\nAPP_ENV=testing\nAPP_KEY=\nAPP_URL=http://localhost\nDB_CONNECTION=mysql\nSESSION_DRIVER=file\nCACHE_STORE=file\n");
         config([
             'installer.marker_path' => $this->markerPath,
             'installer.env_path' => $this->testRoot.'/.env',
@@ -116,7 +116,7 @@ class InstallerLifecycleTest extends TestCase
         session()->forget('url.intended');
         $this->get(route('login'))->assertOk();
         $this->post('/login', [
-            'email' => 'custom-admin@example.test',
+            'identifier' => 'custom-admin@example.test',
             'password' => 'custom-password',
         ])->assertRedirect(route('dashboard'));
         $this->get(route('dashboard'))->assertOk();
