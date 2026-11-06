@@ -12,7 +12,7 @@ class FirstLoginPasswordChangeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_flagged_user_can_access_dashboard_without_changing_password(): void
+    public function test_flagged_user_is_redirected_until_password_is_changed(): void
     {
         $permission = Permission::findOrCreate('dashboard.view');
         $user = User::factory()->create([
@@ -21,11 +21,11 @@ class FirstLoginPasswordChangeTest extends TestCase
         ]);
         $user->givePermissionTo($permission);
 
-        $this->actingAs($user)->get('/dashboard')->assertOk();
+        $this->actingAs($user)->get('/dashboard')->assertRedirect(route('password.change'));
         $this->assertTrue($user->fresh()->must_change_password);
     }
 
-    public function test_flagged_user_can_change_password_voluntarily_and_return_to_dashboard(): void
+    public function test_flagged_user_can_change_password_and_return_to_dashboard(): void
     {
         $permission = Permission::findOrCreate('dashboard.view');
         $user = User::factory()->create([

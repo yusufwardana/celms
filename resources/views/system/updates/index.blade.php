@@ -8,6 +8,7 @@
         <div>
             <h3 class="fw-bold mb-0"><i class="fa-solid fa-rotate me-2 text-primary"></i>System Update</h3>
             <p class="text-muted mb-0">Unggah paket update resmi untuk memperbarui aplikasi.</p>
+            <a href="{{ route('system.landing-package.index') }}" class="btn btn-outline-primary btn-sm mt-3">Pembaruan konten beranda</a>
         </div>
     </div>
 

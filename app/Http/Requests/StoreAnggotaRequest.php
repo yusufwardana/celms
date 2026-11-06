@@ -16,16 +16,17 @@ class StoreAnggotaRequest extends FormRequest
         return [
             // User Data
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'nullable|string|min:8', // Optional, will fallback to default
+            'username' => 'nullable|required_without:email|string|max:100|unique:users,username',
+            'email' => 'nullable|required_without:username|email|max:255|unique:users,email',
+            'password' => 'required|string|min:8',
 
             // Anggota Data
             'tipe_anggota' => 'required|in:siswa,guru,tendik',
-            'no_identitas' => 'required|string|max:50|unique:anggota,no_identitas',
+            'no_identitas' => 'nullable|string|max:50|unique:anggota,no_identitas',
             'jenis_kelamin' => 'required|in:L,P',
-            'tempat_lahir' => 'required|string|max:100',
-            'tanggal_lahir' => 'required|date',
-            'alamat' => 'required|string',
+            'tempat_lahir' => 'nullable|string|max:100',
+            'tanggal_lahir' => 'nullable|date|before_or_equal:today',
+            'alamat' => 'nullable|string',
             'no_telepon' => 'nullable|string|max:20',
             'status' => 'required|in:aktif,non-aktif,blacklist',
             'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:2048', // Max 2MB

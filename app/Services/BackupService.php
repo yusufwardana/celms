@@ -28,7 +28,7 @@ class BackupService
         $tables = DB::select('SHOW TABLES');
         $dbName = (string) config('database.connections.mysql.database', env('DB_DATABASE'));
 
-        $sql = "-- Database Backup\n-- Date: ".date('Y-m-d H:i:s')."\n\n";
+        $sql = "-- Database Backup\n-- Date: ".date('Y-m-d H:i:s')."\n\nSET FOREIGN_KEY_CHECKS=0;\n\n";
 
         foreach ($tables as $table) {
             $tableName = array_values(get_object_vars($table))[0] ?? null;
@@ -53,7 +53,10 @@ class BackupService
             $sql .= "\n\n";
         }
 
-        File::put($path, $sql);
+        $sql .= "\nSET FOREIGN_KEY_CHECKS=1;\n";
+        if (File::put($path, $sql) !== strlen($sql)) {
+            throw new \RuntimeException('SQL backup tidak dapat disimpan sepenuhnya.');
+        }
 
         $sqlHash = hash_file('sha256', $path);
         $metadata = json_encode([
@@ -69,9 +72,13 @@ class BackupService
         $zipFile = str_replace('.sql', '.zip', $path);
         $zip = new ZipArchive;
         if ($zip->open($zipFile, ZipArchive::CREATE) === true) {
-            $zip->addFile($path, $filename);
-            $zip->addFromString('backup.json', $metadata);
-            $zip->close();
+            if (! $zip->addFile($path, $filename) || ! $zip->addFromString('backup.json', $metadata)) {
+                $zip->close();
+                throw new \RuntimeException('Isi ZIP backup tidak dapat ditulis.');
+            }
+            if (! $zip->close()) {
+                throw new \RuntimeException('ZIP backup tidak dapat diselesaikan.');
+            }
             File::delete($path); // Delete raw SQL
 
             return [

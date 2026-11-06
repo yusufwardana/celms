@@ -1239,10 +1239,24 @@ body[data-animation="disabled"] .reveal { opacity: 1; transform: none; }
 
 
 /* Public catalog identity and compact book presentation. */
-.library-navbar .navbar-brand { display:flex; align-items:center; gap:.65rem; max-width:290px; }
+.library-navbar .navbar-brand { display:flex; align-items:center; gap:.75rem; max-width:290px; min-width:0; }
 .library-brand-copy { display:flex; flex-direction:column; min-width:0; white-space:normal; }
-.library-brand-copy strong { font-size:.9rem; line-height:1.3; color:var(--celms-dark); }
-.library-brand-copy small { font-size:.62rem; line-height:1.4; color:var(--celms-secondary); }
+.library-navbar .navbar-brand .library-brand-copy { gap:.15rem; }
+.library-navbar .navbar-brand .library-brand-copy strong { font-size:1rem; font-weight:750; line-height:1.25; color:var(--celms-dark); overflow-wrap:anywhere; }
+.library-navbar .navbar-brand .library-brand-copy small { font-size:.75rem; font-weight:500; line-height:1.4; color:var(--celms-secondary); overflow-wrap:anywhere; }
+.library-navbar .navbar-brand > .logo-mark,
+.library-navbar .navbar-brand > .logo-image { flex:0 0 40px; width:40px; height:40px; object-fit:contain; }
+@media (max-width:991px) {
+    .library-navbar .navbar-brand { max-width:calc(100% - 64px); margin-right:0; }
+    .library-navbar .navbar-brand .library-brand-copy { max-width:none; }
+    .library-navbar .navbar-toggler { flex-shrink:0; min-width:44px; min-height:44px; }
+}
+@media (max-width:375px) {
+    .library-navbar .navbar-brand { gap:.55rem; }
+    .library-navbar .navbar-brand > .logo-mark,
+    .library-navbar .navbar-brand > .logo-image { flex-basis:36px; width:36px; height:36px; }
+    .library-navbar .navbar-brand .library-brand-copy small { font-size:.7rem; }
+}
 .book-card-modern .book-cover-link { aspect-ratio:auto; height:230px; padding:14px; background:var(--celms-light,#f1f5f9); }
 .book-card-modern .book-cover-link img { object-fit:contain; }
 .book-cover-generated { height:100%; display:flex; flex-direction:column; position:relative; padding:1rem 1rem 1rem 1.3rem; border-radius:3px 9px 9px 3px; border-left:7px solid #0002; background:#dceee8; color:#234b43; box-shadow:3px 5px 10px #0f172a18; overflow:hidden; }

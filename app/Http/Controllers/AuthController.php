@@ -50,7 +50,8 @@ class AuthController extends Controller
             $credentials['id'] = $user instanceof User ? $user->getKey() : $user;
         }
 
-        if ($user && Auth::attempt($credentials, $request->boolean('remember'))) {
+        $account = $user instanceof User ? $user : ($user ? User::find($user) : null);
+        if ($account && $account->canAccessMemberAccount() && Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::clear($key);
             $request->session()->regenerate();
 

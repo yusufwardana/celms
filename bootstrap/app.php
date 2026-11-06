@@ -4,9 +4,11 @@ use App\Http\Middleware\CheckAdministrasiViewPermission;
 use App\Http\Middleware\CheckIfInstalled;
 use App\Http\Middleware\CheckMenuPermission;
 use App\Http\Middleware\DenyHeadmasterMutations;
+use App\Http\Middleware\EnsureMemberAccountActive;
 use App\Http\Middleware\InstallerLock;
 use App\Http\Middleware\LoadTheme;
 use App\Http\Middleware\RedirectIfInstalled;
+use App\Http\Middleware\RequirePasswordChange;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -42,6 +44,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Global web middleware
         $middleware->web(append: [
+            EnsureMemberAccountActive::class,
+            RequirePasswordChange::class,
             LoadTheme::class,
             DenyHeadmasterMutations::class,
         ]);

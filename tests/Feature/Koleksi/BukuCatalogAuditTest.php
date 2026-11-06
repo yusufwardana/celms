@@ -24,12 +24,15 @@ class BukuCatalogAuditTest extends TestCase
 {
     use DatabaseTransactions;
 
+    private ?string $fixtureMarker = null;
+
     protected function setUp(): void
     {
         parent::setUp();
         Storage::fake('local');
         Storage::fake('public');
-        config(['installer.marker_path' => storage_path('framework/testing/catalog-audit-installed')]);
+        $this->fixtureMarker = storage_path('framework/testing/catalog-audit-installed');
+        config(['installer.marker_path' => $this->fixtureMarker]);
         if (! is_dir(dirname(config('installer.marker_path')))) {
             mkdir(dirname(config('installer.marker_path')), 0755, true);
         }
@@ -38,7 +41,9 @@ class BukuCatalogAuditTest extends TestCase
 
     protected function tearDown(): void
     {
-        @unlink(config('installer.marker_path'));
+        if ($this->fixtureMarker !== null) {
+            @unlink($this->fixtureMarker);
+        }
         parent::tearDown();
     }
 

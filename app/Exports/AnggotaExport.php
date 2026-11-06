@@ -6,10 +6,12 @@ use App\Models\Anggota;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromQuery;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
+use PhpOffice\PhpSpreadsheet\Cell\StringValueBinder;
 
-class AnggotaExport implements FromQuery, WithHeadings, WithMapping
+class AnggotaExport extends StringValueBinder implements FromQuery, WithCustomValueBinder, WithHeadings, WithMapping
 {
     use Exportable;
 
@@ -42,7 +44,7 @@ class AnggotaExport implements FromQuery, WithHeadings, WithMapping
             ucfirst($anggota->tipe_anggota),
             $anggota->no_identitas,
             $anggota->jenis_kelamin == 'L' ? 'Laki-laki' : 'Perempuan',
-            $anggota->tempat_lahir.', '.$anggota->tanggal_lahir->format('d/m/Y'),
+            implode(', ', array_filter([$anggota->tempat_lahir, $anggota->tanggal_lahir?->format('d/m/Y')])),
             $anggota->no_telepon,
             ucfirst($anggota->status),
         ];

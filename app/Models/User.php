@@ -37,4 +37,11 @@ class User extends Authenticatable
     {
         return $this->hasOne(Anggota::class);
     }
+
+    public function canAccessMemberAccount(): bool
+    {
+        $member = $this->anggota()->withTrashed()->first();
+
+        return $member ? ! $member->trashed() && $member->status === 'aktif' : ! $this->hasRole('anggota');
+    }
 }

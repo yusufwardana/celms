@@ -11,6 +11,7 @@ use App\Exports\LaporanExport;
 use App\Imports\BukuImport;
 use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\Import;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -38,6 +39,7 @@ class SpreadsheetCompatibilityTest extends TestCase
     {
         $path = tempnam(sys_get_temp_dir(), 'celms-xlsx-');
         $spreadsheet = new Spreadsheet;
+        $spreadsheet->setValueBinder(new DefaultValueBinder);
         $loaded = null;
 
         try {

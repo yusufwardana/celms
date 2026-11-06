@@ -33,10 +33,10 @@ class AnggotaController extends Controller
             return DataTables::of($query)
                 ->addIndexColumn()
                 ->addColumn('foto_profil', function ($row) {
-                    return '<img src="'.$row->foto_url.'" alt="Foto" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">';
+                    return '<img src="'.e($row->foto_url).'" alt="Foto" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">';
                 })
                 ->addColumn('nama_lengkap', function ($row) {
-                    return '<strong>'.($row->user->name ?? '-').'</strong><br><small class="text-muted">'.$row->nomor_anggota.'</small>';
+                    return '<strong>'.e($row->user->name ?? 'Belum terhubung ke akun').'</strong><br><small class="text-muted">'.e($row->nomor_anggota).'</small>';
                 })
                 ->addColumn('status_badge', function ($row) {
                     if ($row->status == 'aktif') {
@@ -81,12 +81,13 @@ class AnggotaController extends Controller
             // Generate User Account automatically
             $user = User::create([
                 'name' => $data['name'],
-                'email' => $data['email'],
-                'password' => Hash::make($data['password'] ?? 'smangunlib123'), // Default password
+                'username' => $data['username'] ?? null,
+                'email' => $data['email'] ?? null,
+                'password' => Hash::make($data['password']),
+                'must_change_password' => true,
             ]);
 
-            $anggotaRole = Role::firstOrCreate(['name' => 'anggota', 'guard_name' => 'web']);
-            $user->assignRole($anggotaRole);
+            $this->syncMemberRoles($user, $data['tipe_anggota']);
 
             // Upload Foto
             $fotoPath = null;
@@ -95,7 +96,7 @@ class AnggotaController extends Controller
             }
 
             // Generate Member Number (contoh format: SMAN-Tahun-Urutan)
-            $lastAnggota = Anggota::latest('id')->first();
+            $lastAnggota = Anggota::withTrashed()->latest('id')->first();
             $nextId = $lastAnggota ? $lastAnggota->id + 1 : 1;
             $nomorAnggota = 'SMAN-'.date('Y').'-'.str_pad($nextId, 4, '0', STR_PAD_LEFT);
 
@@ -104,11 +105,11 @@ class AnggotaController extends Controller
                 'user_id' => $user->id,
                 'nomor_anggota' => $nomorAnggota,
                 'tipe_anggota' => $data['tipe_anggota'],
-                'no_identitas' => $data['no_identitas'],
+                'no_identitas' => $data['no_identitas'] ?? null,
                 'jenis_kelamin' => $data['jenis_kelamin'],
-                'tempat_lahir' => $data['tempat_lahir'],
-                'tanggal_lahir' => $data['tanggal_lahir'],
-                'alamat' => $data['alamat'],
+                'tempat_lahir' => $data['tempat_lahir'] ?? null,
+                'tanggal_lahir' => $data['tanggal_lahir'] ?? null,
+                'alamat' => $data['alamat'] ?? null,
                 'no_telepon' => $data['no_telepon'] ?? null,
                 'status' => $data['status'],
                 'foto' => $fotoPath,
@@ -143,15 +144,26 @@ class AnggotaController extends Controller
             if ($anggota->user) {
                 $userData = [
                     'name' => $data['name'],
-                    'email' => $data['email'],
+                    'username' => $data['username'] ?? null,
+                    'email' => $data['email'] ?? null,
                 ];
                 if (! empty($data['password'])) {
                     $userData['password'] = Hash::make($data['password']);
+                    $userData['must_change_password'] = true;
                 }
                 $anggota->user->update($userData);
 
-                $anggotaRole = Role::firstOrCreate(['name' => 'anggota', 'guard_name' => 'web']);
-                $anggota->user->assignRole($anggotaRole);
+                $this->syncMemberRoles($anggota->user, $data['tipe_anggota']);
+            } else {
+                $account = User::create([
+                    'name' => $data['name'],
+                    'username' => $data['username'] ?? null,
+                    'email' => $data['email'] ?? null,
+                    'password' => Hash::make($data['password']),
+                    'must_change_password' => true,
+                ]);
+                $this->syncMemberRoles($account, $data['tipe_anggota']);
+                $anggota->user_id = $account->id;
             }
 
             // Update Foto
@@ -166,11 +178,11 @@ class AnggotaController extends Controller
             // Update Anggota Profile
             $anggota->update([
                 'tipe_anggota' => $data['tipe_anggota'],
-                'no_identitas' => $data['no_identitas'],
+                'no_identitas' => $data['no_identitas'] ?? null,
                 'jenis_kelamin' => $data['jenis_kelamin'],
-                'tempat_lahir' => $data['tempat_lahir'],
-                'tanggal_lahir' => $data['tanggal_lahir'],
-                'alamat' => $data['alamat'],
+                'tempat_lahir' => $data['tempat_lahir'] ?? null,
+                'tanggal_lahir' => $data['tanggal_lahir'] ?? null,
+                'alamat' => $data['alamat'] ?? null,
                 'no_telepon' => $data['no_telepon'] ?? null,
                 'status' => $data['status'],
                 'foto' => $fotoPath,
@@ -183,7 +195,7 @@ class AnggotaController extends Controller
     public function destroy($id)
     {
         $anggota = Anggota::findOrFail($id);
-        $anggota->delete(); // Soft delete for Anggota. User account is kept but can't login if we implement active check.
+        $anggota->delete();
 
         return response()->json(['success' => true, 'message' => 'Anggota berhasil dinonaktifkan / dihapus.']);
     }
@@ -199,5 +211,12 @@ class AnggotaController extends Controller
         $anggotas = Anggota::whereIn('id', $ids)->with('user')->get();
 
         return view('anggota.print_kartu', compact('anggotas'));
+    }
+
+    private function syncMemberRoles(User $user, string $type): void
+    {
+        foreach (['anggota', $type] as $name) {
+            $user->assignRole(Role::firstOrCreate(['name' => $name, 'guard_name' => 'web']));
+        }
     }
 }

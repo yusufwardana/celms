@@ -9,6 +9,7 @@ use App\Http\Controllers\LicenseController;
 use App\Http\Controllers\MediaManagerController;
 use App\Http\Controllers\MenuPermissionController;
 use App\Http\Controllers\RestoreController;
+use App\Http\Controllers\System\LandingContentPackageController;
 use App\Http\Controllers\System\RoleController;
 use App\Http\Controllers\System\SystemUpdateController;
 use App\Http\Controllers\System\UserController;
@@ -100,6 +101,12 @@ Route::prefix('system')->middleware(['auth', 'can:manage,App\Models\Menu'])->gro
 });
 
 // System Update Manager
+Route::middleware(['auth', 'permission:sistem.update.view'])->prefix('system/landing-package')->name('system.landing-package.')->group(function () {
+    Route::get('/', [LandingContentPackageController::class, 'index'])->name('index');
+    Route::post('/preview', [LandingContentPackageController::class, 'preview'])->middleware('permission:sistem.update.upload')->name('preview');
+    Route::post('/apply', [LandingContentPackageController::class, 'apply'])->middleware('permission:sistem.update.upload')->name('apply');
+});
+
 Route::prefix('system')->middleware(['auth', 'permission:sistem.update.view'])->group(function () {
     Route::get('/updates', [SystemUpdateController::class, 'index'])->name('system.update');
     Route::get('/updates/upload', [SystemUpdateController::class, 'upload'])->middleware('permission:sistem.update.upload')->name('system.update.upload');
