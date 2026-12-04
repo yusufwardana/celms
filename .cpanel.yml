@@ -1,0 +1,20 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/sma1nguntoronadi/public_html/perpus.smanegeri1nguntoronadi.sch.id/
+    - /bin/cp -R app/. $DEPLOYPATH/app/
+    - /bin/cp -R bootstrap/. $DEPLOYPATH/bootstrap/
+    - /bin/cp -R config/. $DEPLOYPATH/config/
+    - /bin/cp -R database/. $DEPLOYPATH/database/
+    - /bin/cp -R public/. $DEPLOYPATH/public/
+    - /bin/cp -R resources/. $DEPLOYPATH/resources/
+    - /bin/cp -R routes/. $DEPLOYPATH/routes/
+    - /bin/cp -R tests/. $DEPLOYPATH/tests/
+    - /bin/cp .gitignore $DEPLOYPATH/.gitignore
+    - /bin/cp AGENTS.md $DEPLOYPATH/AGENTS.md
+    - /bin/cp artisan $DEPLOYPATH/artisan
+    - /bin/cp composer.json $DEPLOYPATH/composer.json
+    - /bin/cp composer.lock $DEPLOYPATH/composer.lock
+    - /bin/cp PANDUAN-CELMS.md $DEPLOYPATH/PANDUAN-CELMS.md
+    - /bin/cp phpunit.xml.dist $DEPLOYPATH/phpunit.xml.dist
+    - /bin/cp start.cmd $DEPLOYPATH/start.cmd
