@@ -11,7 +11,9 @@ deployment:
     - /bin/cp -R routes/. $DEPLOYPATH/routes/
     - /bin/cp -R tests/. $DEPLOYPATH/tests/
     - /bin/cp .gitignore $DEPLOYPATH/.gitignore
+    - /bin/cp .env.example $DEPLOYPATH/.env.example
     - /bin/cp AGENTS.md $DEPLOYPATH/AGENTS.md
+    - /bin/cp LICENSE $DEPLOYPATH/LICENSE
     - /bin/cp artisan $DEPLOYPATH/artisan
     - /bin/cp composer.json $DEPLOYPATH/composer.json
     - /bin/cp composer.lock $DEPLOYPATH/composer.lock

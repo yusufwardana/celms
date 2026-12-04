@@ -4,7 +4,7 @@ Sistem perpustakaan digital terpusat untuk SMA Negeri 1 Nguntoronadi.
 
 Situs: https://perpus.smanegeri1nguntoronadi.sch.id/
 
-Koleksi saat ini: 483 judul buku, 13.351 eksemplar, 471 anggota aktif.
+Koleksi per 4 Desember 2026: 483 judul buku, 13.351 eksemplar, 471 anggota aktif.
 
 ## Tentang
 
@@ -28,20 +28,15 @@ Panduan penggunaan untuk admin: [PANDUAN-CELMS.md](PANDUAN-CELMS.md).
 ## Teknologi
 
 - Laravel 12, PHP 8.3
-- Filament v4, Tailwind CSS v4
+- Panel admin custom berbasis Laravel dan Spatie Permission
 - MariaDB/MySQL
-- Spatie Permission dan Spatie CSP
-- Maatwebsite Excel, Yajra DataTables
+- Spatie CSP, Maatwebsite Excel, Yajra DataTables
 
 ## Instalasi
 
 ```bash
 composer install
-```
-
-Siapkan file `.env` dengan konfigurasi aplikasi dan database, lalu:
-
-```bash
+cp .env.example .env
 php artisan key:generate
 php artisan migrate
 php artisan serve
@@ -58,6 +53,8 @@ Pengujian:
 ```bash
 php artisan test --compact
 ```
+
+Catatan: akun dummy dari seeder hanya untuk lingkungan non-production dan memerlukan `DEFAULT_SEED_PASSWORD` di `.env` — tidak ada password default di dalam kode.
 
 ## Struktur
 
@@ -77,4 +74,4 @@ Rilis dilakukan dari branch `production`. Aplikasi berjalan di server produksi s
 
 ## Lisensi
 
-MIT
+MIT — lihat [LICENSE](LICENSE).

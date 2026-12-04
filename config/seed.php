@@ -6,10 +6,12 @@ return [
     | Default Seed Password
     |--------------------------------------------------------------------------
     |
-    | This value is used as the default password for seeded users when the
-    | config('seed.default_password') is called in seeders.
+    | Password awal untuk akun dummy dari seeder. Nilai ini WAJIB diisi
+    | lewat variabel lingkungan DEFAULT_SEED_PASSWORD — tidak ada nilai
+    | default di dalam kode. Seeder dummy hanya untuk lingkungan
+    | non-production (lihat DatabaseSeeder).
     |
     */
 
-    'default_password' => env('DEFAULT_SEED_PASSWORD', 'password'),
+    'default_password' => env('DEFAULT_SEED_PASSWORD'),
 ];

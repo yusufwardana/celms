@@ -12,6 +12,12 @@ class DummyUserSeeder extends Seeder
 {
     public function run(): void
     {
+        $password = config('seed.default_password');
+
+        if (! is_string($password) || $password === '') {
+            throw new \RuntimeException('DEFAULT_SEED_PASSWORD belum diisi. Isi variabel lingkungan DEFAULT_SEED_PASSWORD sebelum menjalankan seeder dummy.');
+        }
+
         $users = [
             ['Super Administrator', 'superadmin@smangunlib.test', 'super_admin', null, 'L', 'Bandung', '1980-01-12', 'Jl. Sekolah No. 1', '081200000001'],
             ['Drs. Budi Santoso', 'kepala.sekolah@smangunlib.test', 'kepala_sekolah', null, 'L', 'Bandung', '1972-04-08', 'Komplek Guru Indah A1', '081200000002'],
@@ -34,7 +40,7 @@ class DummyUserSeeder extends Seeder
                 ['email' => $email],
                 [
                     'name' => $name,
-                    'password' => Hash::make(config('seed.default_password', 'password')),
+                    'password' => Hash::make($password),
                     'email_verified_at' => now(),
                 ]
             );
